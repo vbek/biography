@@ -180,7 +180,7 @@
                 <div class="get" id="get">
                     <!-- Android and computer: download button (default without JavaScript too) -->
                     <div id="dlBlock" class="get">
-                        <div><a class="btn-dl" id="dlBtn" href="ChessSight.apk" download="ChessSight.apk" type="application/vnd.android.package-archive">
+                        <div><a class="btn-dl" id="dlBtn" href="ChessSight.apk?v=1.11-test" download="ChessSight.apk" type="application/vnd.android.package-archive">
                             <i class="fab fa-android"></i>
                             <span>Download for Android<small id="dlSub">ChessSight APK · v1.11-test · 32.5 MB</small></span>
                         </a></div>
@@ -345,6 +345,7 @@
         </div>
     </main>
 
+    <script src="../../track.js" defer></script>
     <script src="../party/vendor/qrcode.js"></script>
     <script>
     (function () {
@@ -370,7 +371,8 @@
         $('endedBlock').hidden = !ended;
         if (ended) return;
         var mb = (info.size / 1048576).toFixed(1) + ' MB';
-        $('dlBtn').href = info.file;
+        // ?v= tells the download counter which version it was, and makes a new build bypass old caches
+        $('dlBtn').href = info.file + '?v=' + encodeURIComponent(info.version);
         $('dlSub').textContent = 'ChessSight APK · v' + info.version + ' · ' + mb;
         var d = new Date(info.built);
         var built = d.getUTCDate() + ' ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getUTCMonth()] + ' ' + d.getUTCFullYear() + ' ' + String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0') + ' UTC';

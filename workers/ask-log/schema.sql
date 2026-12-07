@@ -45,3 +45,25 @@ CREATE TABLE IF NOT EXISTS visits (
 CREATE INDEX IF NOT EXISTS visits_visit ON visits (visit);
 CREATE INDEX IF NOT EXISTS visits_ip_ts ON visits (ip, ts);
 CREATE INDEX IF NOT EXISTS visits_app_ts ON visits (app, ts);
+
+-- One row per app download (the .apk route), counted once per IP and file per 30 minutes.
+-- After RETENTION_DAYS the row stays (for the all-time count) but its IP, network, city and user agent are cleared.
+CREATE TABLE IF NOT EXISTS downloads (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ts TEXT NOT NULL,            -- UTC
+    file TEXT NOT NULL,          -- e.g. /games/chesssight/ChessSight.apk
+    version TEXT,                -- from the link's ?v=, e.g. 1.11-test
+    ip TEXT,
+    country TEXT,
+    region TEXT,
+    city TEXT,
+    timezone TEXT,
+    asn INTEGER,
+    as_org TEXT,
+    user_agent TEXT,
+    referrer TEXT,
+    lat REAL,
+    lon REAL
+);
+CREATE INDEX IF NOT EXISTS downloads_ip_ts ON downloads (ip, ts);
+CREATE INDEX IF NOT EXISTS downloads_ts ON downloads (ts);

@@ -1,11 +1,13 @@
-// Logs questions asked in the site's "Ask About Me" chat, and visits to the tools and games,
-// with the visitor's IP and Cloudflare's guess at their location, into a D1 database.
+// Logs questions asked in the site's "Ask About Me" chat, visits to the tools and games, and app (.apk)
+// downloads, with the visitor's IP and Cloudflare's guess at their location, into a D1 database.
 //
+//   GET  /games/chesssight/ChessSight.apk passes the file through from the site and logs the download
 //   POST /api/ask-log                     called by ask/ask.js after each answer
 //   POST /api/visit                       called by track.js when a tool/game opens and when it's left
 //   GET  /api/ask-log?key=...             Ask About Me dashboard (needs ADMIN_KEY)
 //   GET  /api/ask-log?key=...&view=visits tool/game visits dashboard (&app=games/ludo to start filtered)
 //   GET  /api/ask-log?key=...&view=apps   per-app dashboard
+//   GET  /api/ask-log?key=...&view=downloads  app downloads dashboard
 //   add &days=7|30|90|180 for the range (default 30)
 //   add &format=json for the newest raw rows instead, &limit=N for more of them
 //
@@ -17,10 +19,14 @@ import { WORLD } from './world.js';
 const SITE_HOSTS = ['bibek-koirala.com.np', 'www.bibek-koirala.com.np'];
 const QUESTIONS_PER_IP_PER_MINUTE = 20;
 const OPENS_PER_IP_PER_MINUTE = 60;
+// A download manager can fetch one file in several requests, and people tap twice:
+// the same IP fetching the same file within this window counts once.
+const DOWNLOAD_REPEAT_MINUTES = 30;
 
 export default {
-    async fetch(request, env) {
+    async fetch(request, env, ctx) {
         const url = new URL(request.url);
+        if (/\.apk$/i.test(url.pathname)) return download(request, url, env, ctx);
         if (url.pathname.startsWith('/api/visit')) {
             if (request.method === 'POST') return visit(request, env);
         } else if (request.method === 'POST') {
@@ -36,6 +42,9 @@ export default {
         await env.DB.batch([
             env.DB.prepare("DELETE FROM questions WHERE ts < datetime('now', ?)").bind(days),
             env.DB.prepare("DELETE FROM visits WHERE ts < datetime('now', ?)").bind(days),
+            // Downloads are kept so the all-time count stays right, but lose everything that points at a person.
+            env.DB.prepare(`UPDATE downloads SET ip = NULL, user_agent = NULL, referrer = NULL, city = NULL, region = NULL,
+                asn = NULL, as_org = NULL, lat = NULL, lon = NULL WHERE ts < datetime('now', ?) AND ip IS NOT NULL`).bind(days),
         ]);
     },
 };
@@ -122,6 +131,32 @@ async function visit(request, env) {
     return new Response(null, { status: 204 });
 }
 
+// The file itself comes from the site as usual (a Worker's fetch to its own route goes to the origin);
+// logging happens after the response has started, and a logging failure never affects the download.
+async function download(request, url, env, ctx) {
+    const res = await fetch(request);
+    const range = request.headers.get('Range');
+    const fromStart = !range || /^bytes=0-/i.test(range.trim());
+    if (request.method === 'GET' && fromStart && (res.status === 200 || res.status === 206)) {
+        ctx.waitUntil(logDownload(request, url, env).catch(() => { /* best effort */ }));
+    }
+    return res;
+}
+
+async function logDownload(request, url, env) {
+    const w = where(request);
+    const file = clean(url.pathname, 200);
+    const recent = await env.DB.prepare(
+        `SELECT 1 FROM downloads WHERE ip = ? AND file = ? AND ts > datetime('now', ?) LIMIT 1`
+    ).bind(w.ip, file, `-${DOWNLOAD_REPEAT_MINUTES} minutes`).first();
+    if (recent) return;
+    await env.DB.prepare(
+        `INSERT INTO downloads (ts, file, version, ip, country, region, city, timezone, asn, as_org, user_agent, referrer, lat, lon)
+         VALUES (datetime('now'), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    ).bind(file, clean(url.searchParams.get('v'), 40), w.ip, w.country, w.region, w.city, w.timezone, w.asn, w.as_org,
+        w.ua, clean(request.headers.get('Referer'), 300), w.lat, w.lon).run();
+}
+
 const VIEWS = {
     questions: {
         title: 'Ask About Me questions',
@@ -139,6 +174,11 @@ const VIEWS = {
                      ROUND(AVG(CASE WHEN interacted = 1 THEN seconds END)) AS avg_seconds_when_used,
                      SUM(ts > datetime('now', '-7 days')) AS opens_last_7_days, MAX(ts) AS last_open
               FROM visits GROUP BY app ORDER BY opens DESC LIMIT ?`,
+    },
+    downloads: {
+        title: 'App downloads',
+        sql: `SELECT ts, file, version, ip, city, region, country, as_org, referrer, user_agent
+              FROM downloads ORDER BY id DESC LIMIT ?`,
     },
 };
 
@@ -167,6 +207,9 @@ const DASH_SQL = {
     visits: (ll) => `SELECT ts, app, interacted AS used, seconds, ip, country, region, city, as_org AS network, ${ll},
             referrer, page, ${UA_COLUMNS}
         FROM visits WHERE ts > datetime('now', ?) ORDER BY id DESC LIMIT ?`,
+    downloads: (ll) => `SELECT ts, file, COALESCE(version, 'unknown') AS version, ip, country, region, city, as_org AS network, ${ll},
+            referrer, ${UA_COLUMNS}
+        FROM downloads WHERE ts > datetime('now', ?) ORDER BY id DESC LIMIT ?`,
 };
 DASH_SQL.apps = DASH_SQL.visits;
 const DASH_MAX_ROWS = 20000;
@@ -196,11 +239,23 @@ async function view(url, env) {
         raw = await env.DB.prepare(DASH_SQL[name]('NULL AS lat, NULL AS lon')).bind(since, DASH_MAX_ROWS).raw({ columnNames: true });
     }
     const [cols = [], ...rows] = raw;
+    // Downloads: the all-time count per file, and how often the download pages were opened (for the conversion rate).
+    let totals = null;
+    if (name === 'downloads') {
+        const [all, pages] = await env.DB.batch([
+            env.DB.prepare(`SELECT file, COUNT(*) AS n, MIN(ts) AS first FROM downloads GROUP BY file ORDER BY n DESC`),
+            env.DB.prepare(`SELECT ts > datetime('now', ?) AS cur, COUNT(*) AS n FROM visits
+                            WHERE app = 'games/chesssight' AND ts > datetime('now', ?) GROUP BY cur`).bind(`-${days} days`, since),
+        ]);
+        const opens = { cur: 0, prev: 0 };
+        for (const r of pages.results) opens[r.cur ? 'cur' : 'prev'] = r.n;
+        totals = { files: all.results, pageOpens: opens };
+    }
     const data = {
         view: name, days, ranges: RANGES, app: url.searchParams.get('app') || null,
         now: new Date().toISOString(), capped: rows.length >= DASH_MAX_ROWS,
         retentionDays: Number(env.RETENTION_DAYS) || 180, cols, rows,
-        world: name === 'visits' ? WORLD : null,
+        world: name === 'visits' || name === 'downloads' ? WORLD : null, totals,
     };
     const nonce = crypto.randomUUID().replace(/-/g, '');
     const html = PAGE.split('__NONCE__').join(nonce)

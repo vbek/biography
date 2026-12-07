@@ -2,6 +2,8 @@
 
 Stores, in a D1 database, with the visitor's IP and Cloudflare's location guess:
 - each question asked in the "Ask About Me" chat (sent by `ask/ask.js`)
+- each download of an app (`/games/chesssight/ChessSight.apk`): the Worker sits on that file's route, passes it through
+  from the site and logs it, once per IP and file per 30 minutes (download managers fetch in pieces, people tap twice)
 - each visit to the home page (`home`), a tool, game or Learn lesson: opened, whether they interacted, seconds in view (sent by `/track.js`).
   Learn shows up as `learn` (the overview) and `learn/ml/<lesson>` (e.g. `learn/ml/knn`), one visit per lesson opened.
 
@@ -32,6 +34,8 @@ Each view is an analytics dashboard (charts drawn in the browser from the rows, 
 - Tool & game visits: `...&view=visits` (add `&app=games/ludo` to open it filtered to one app)
   opens per day (used vs only opened), map, apps, sections, time in view, heatmap, returning visitors, sources, devices, searchable list
 - Per app: `...&view=apps`: opens per day by section, sortable table with trend sparklines and change vs the previous period
+- App downloads: `...&view=downloads`
+  downloads per day (Android vs other devices), all-time total, page opens → download rate, map, versions, sources, devices, list
 - `&days=7|30|90|180` picks the range (default 30); numbers compare with the range before it
 - Click any country, city, app or list row to filter the whole page; hover anything for exact numbers
 - `&format=json` for the newest raw rows, `&limit=1000` for more of them
@@ -42,4 +46,7 @@ City dots use Cloudflare's latitude/longitude, stored only for rows logged after
 older rows still count on the country shading.
 
 Location comes from Cloudflare's IP lookup: usually right about the country, rough about the city, and VPN users show up as the VPN.
-Entries older than `RETENTION_DAYS` (180) are deleted daily.
+Entries older than `RETENTION_DAYS` (180) are deleted daily. Downloads are the exception: the row stays so the
+all-time count is right, but its IP, network, city, coordinates, user agent and referrer are cleared.
+
+To count another app's downloads, add its `.apk` path to `routes` in `wrangler.toml` (any `.apk` the Worker sees is logged).

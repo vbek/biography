@@ -269,6 +269,8 @@ const all = D.rows.map((a) => {
     r.q = normQ(r.question);
     r.topic = r.title || (r.answered ? '(no title)' : null);
     r.pageL = pagePath(r.page);
+  } else if (D.view === 'downloads') {
+    r.fileL = String(r.file || '').split('/').pop() || 'unknown';
   } else {
     r.used = !!r.used;
     r.seconds = Number(r.seconds) || 0;
@@ -281,7 +283,7 @@ const prevAll = all.filter((r) => r.t >= startPrev && r.t < startCur);
 
 // ---------- filters ----------
 const FIELD = { country: 'Country', place: 'City', app: 'App', section: 'Section', kind: 'Answer type', topic: 'Answered with',
-  device: 'Device', browser: 'Browser', os: 'OS', network: 'Network', ref: 'Source', pageL: 'Page' };
+  device: 'Device', browser: 'Browser', os: 'OS', network: 'Network', ref: 'Source', pageL: 'Page', version: 'Version', fileL: 'File' };
 const state = { f: {}, search: '', sort: { key: 'opens', dir: -1 } };
 if (D.app) state.f.app = { v: D.app, label: D.app };
 const applyF = (rows) => {
@@ -291,7 +293,7 @@ const applyF = (rows) => {
 const isOn = (f, v) => state.f[f] && state.f[f].v === String(v);
 
 // ---------- chrome ----------
-const VIEWS = { questions: 'Ask About Me', visits: 'Tools & games visits', apps: 'Per app' };
+const VIEWS = { questions: 'Ask About Me', visits: 'Tools & games visits', apps: 'Per app', downloads: 'App downloads' };
 function link(over) {
   const p = new URLSearchParams({ key: KEY, view: D.view, days: String(D.days) });
   for (const [k, v] of Object.entries(over)) { if (v == null) p.delete(k); else p.set(k, v); }
@@ -303,7 +305,7 @@ document.getElementById('ranges').innerHTML = D.ranges.map((d) =>
   `<a href="${esc(link({ days: String(d), app: D.app }))}"${d === D.days ? ' aria-current="true"' : ''}>${d}d</a>`).join('');
 document.getElementById('title').textContent = VIEWS[D.view];
 document.getElementById('meta').innerHTML =
-  `Last ${D.days} days · ${esc(plural(curAll.length, D.view === 'questions' ? 'question' : 'open'))} · times in your local time (${esc(TZ)}) · ` +
+  `Last ${D.days} days · ${esc(plural(curAll.length, D.view === 'questions' ? 'question' : D.view === 'downloads' ? 'download' : 'open'))} · times in your local time (${esc(TZ)}) · ` +
   `<a href="${esc(link({ format: 'json', limit: '1000', days: null }))}">raw JSON</a>`;
 const notes = [];
 if (D.capped) notes.push(`Showing the newest ${fmtN(D.rows.length)} rows only; older rows in this range are left out. Pick a shorter range for exact numbers.`);
@@ -323,7 +325,8 @@ function kpis(defs, rows, prev) {
   return `<div class="kpis">${defs.map((k) => {
     const v = k.val(rows);
     let d = '';
-    if (hasPrev && prev.length) {
+    if (k.note) d = esc(k.note);
+    else if (hasPrev && prev.length) {
       const p = k.val(prev);
       if (v != null && p != null && isFinite(v) && isFinite(p)) {
         let txt, dir;
@@ -681,6 +684,49 @@ function appsView(rows, prev) {
   return h + '</div>';
 }
 
+// App downloads: one row per download of an .apk, counted once per IP and file per 30 minutes.
+function downloadsView(rows, prev) {
+  const T = D.totals || { files: [], pageOpens: { cur: 0, prev: 0 } };
+  const allTime = sum(T.files.map((f) => f.n));
+  const first = T.files.length ? T.files.map((f) => f.first).sort()[0] : null;
+  const filtered = Object.keys(state.f).length > 0;
+  const rate = (rs, opens) => opens ? rs.length / opens : null;
+  let h = kpis([
+    { label: 'Downloads', val: (rs) => rs.length, fmt: fmtN },
+    { label: 'All-time downloads', val: () => allTime, fmt: fmtN,
+      note: first ? 'since ' + dfDay.format(new Date(first.replace(' ', 'T') + 'Z')) + (filtered ? ' · not filtered' : '') : 'none yet' },
+    { label: 'Downloaders (IPs)', val: (rs) => uniq(rs, (r) => r.ip), fmt: fmtN },
+    { label: 'On Android', val: (rs) => rs.length ? rs.filter((r) => r.os === 'Android').length / rs.length : null, fmt: (v) => v == null ? '–' : Math.round(100 * v) + '%', type: 'rate' },
+    { label: 'Page opens → download', val: (rs) => filtered ? null : rate(rs, rs === prev ? T.pageOpens.prev : T.pageOpens.cur),
+      fmt: (v) => v == null ? '–' : Math.round(100 * v) + '%', type: 'rate',
+      note: filtered ? 'clear filters to see it' : plural(T.pageOpens.cur, 'page open') },
+    { label: 'Countries', val: (rs) => uniq(rs, (r) => r.country), fmt: fmtN },
+  ], rows, prev);
+  if (!rows.length) return h + '<p class="empty">No downloads in this range' + (filtered ? ' with these filters.' : '.') + '</p>';
+  h += '<div class="grid">';
+  const names = ['Android', 'Other devices'];
+  const devLegend = () => legend([{ cls: 's3', label: 'Android' }, { cls: 'rest', label: 'Other devices (e.g. computer, then copied over)' }]);
+  h += card('Downloads per day', null, devLegend() +
+    slot((w) => columns(w, dayCats(rows, [(r) => r.os === 'Android', (r) => r.os !== 'Android'], names, 'download'), ['s3', 'rest'], { label: 'Downloads per day' })), 'wide');
+  h += mapCard(rows, 'download', 'Shade = downloads per country. Click a country or city to filter everything.');
+  h += card('Versions', 'From the download link', bars(simpleItems(countBy(rows, (r) => r.version)), { field: 'version', series: ['s1'], unit: 'download' }));
+  if (uniq(rows, (r) => r.fileL) > 1) h += card('Files', null, bars(simpleItems(countBy(rows, (r) => r.fileL)), { field: 'fileL', series: ['s1'], unit: 'download' }));
+  h += card('When', 'Day and hour, your local time', slot((w) => heatmap(w, rows, 'download')) + heatLegend());
+  h += placeCards(rows, 'download');
+  h += card('Traffic sources', 'Page the download was started from', bars(simpleItems(countBy(rows, (r) => r.ref)), { field: 'ref', series: ['s1'], unit: 'download' }));
+  h += techCard(rows, 'download');
+  h += recentCard('All downloads', rows, [
+    { h: 'When', v: (r) => dfTime.format(r.t), cls: 'nowrap' },
+    { h: 'File', v: (r) => r.fileL, cls: 'nowrap' },
+    { h: 'Version', v: (r) => r.version, cls: 'nowrap' },
+    { h: 'From', v: (r) => r.place + ' · ' + r.network, cls: 'muted' },
+    { h: 'Source', v: (r) => r.ref, cls: 'muted' },
+    { h: 'IP', v: (r) => r.ip || '', cls: 'muted nowrap' },
+    { h: 'Device', v: (r) => r.device + ' · ' + r.browser + ' · ' + r.os, cls: 'muted nowrap' },
+  ]);
+  return h + '</div>';
+}
+
 // ---------- render ----------
 function renderFilters() {
   const fs = Object.entries(state.f);
@@ -700,7 +746,8 @@ function render() {
   const rows = applyF(curAll), prev = applyF(prevAll);
   renderFilters();
   const main = document.getElementById('main');
-  main.innerHTML = D.view === 'questions' ? questionsView(rows, prev) : D.view === 'apps' ? appsView(rows, prev) : visitsView(rows, prev);
+  main.innerHTML = D.view === 'questions' ? questionsView(rows, prev) : D.view === 'apps' ? appsView(rows, prev)
+    : D.view === 'downloads' ? downloadsView(rows, prev) : visitsView(rows, prev);
   drawCharts();
   Object.keys(tables).forEach(fillTable);
 }
