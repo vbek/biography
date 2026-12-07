@@ -4,12 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Free Browser Games: Ludo, Snakes &amp; Ladders and More — Bibek Koirala</title>
-    <meta name="description" content="Free browser games by Bibek Koirala: multiplayer Ludo and Snakes &amp; Ladders, AR Survival, Grave Mistake and Stack Tower. No sign-up, scores saved on your device.">
+    <meta name="description" content="Free games by Bibek Koirala: ChessSight, an AI chess assistant for Meta AI glasses, plus multiplayer Ludo and Snakes &amp; Ladders, AR Survival, Grave Mistake and Stack Tower. No sign-up, scores saved on your device.">
     <link rel="canonical" href="https://bibek-koirala.com.np/games/">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Bibek Koirala">
     <meta property="og:title" content="Free Browser Games: Ludo, Snakes &amp; Ladders and More — Bibek Koirala">
-    <meta property="og:description" content="Free browser games by Bibek Koirala: multiplayer Ludo and Snakes &amp; Ladders, AR Survival, Grave Mistake and Stack Tower. No sign-up, scores saved on your device.">
+    <meta property="og:description" content="Free games by Bibek Koirala: ChessSight, an AI chess assistant for Meta AI glasses, plus multiplayer Ludo and Snakes &amp; Ladders, AR Survival, Grave Mistake and Stack Tower. No sign-up, scores saved on your device.">
     <meta property="og:url" content="https://bibek-koirala.com.np/games/">
     <meta property="og:image" content="https://bibek-koirala.com.np/images/og-image.jpg">
     <meta name="twitter:card" content="summary_large_image">
@@ -26,7 +26,7 @@
         "url": "https://bibek-koirala.com.np/"
       },
       "url": "https://bibek-koirala.com.np/games/",
-      "description": "Free browser games by Bibek Koirala: multiplayer Ludo and Snakes & Ladders, AR Survival, Grave Mistake and Stack Tower. No sign-up, scores saved on your device."
+      "description": "Free games by Bibek Koirala: ChessSight, an AI chess assistant for Meta AI glasses, plus multiplayer Ludo and Snakes & Ladders, AR Survival, Grave Mistake and Stack Tower. No sign-up, scores saved on your device."
     }
     </script>
 
@@ -86,6 +86,13 @@
             </div>
         </header>
         <section class="tools-grid">
+            <a class="tool-card game" href="chesssight/index.html">
+                <span class="ribbon">APP</span>
+                <div class="tool-icon"><i class="fas fa-chess-knight"></i></div>
+                <h2>ChessSight</h2>
+                <p>An AI chess assistant for Meta AI glasses. It watches a real or on-screen chessboard, follows the game, and speaks the best move in your glasses. No glasses? Use your phone's camera. Android app, free test version.</p>
+                <span class="tool-cta">Get the app <i class="fab fa-android"></i></span>
+            </a>
             <a class="tool-card game" href="stack/index.html">
                 <span class="ribbon">PLAY</span>
                 <div class="tool-icon"><i class="fas fa-layer-group"></i></div>
@@ -136,7 +143,7 @@
           var el = document.createElement('span');
           el.className = 'best';
           el.innerHTML = 'Your best: <b>' + (r.best | 0) + '</b> · ' + (r.games | 0) + ' game' + (r.games === 1 ? '' : 's') + ' played';
-          var card = document.querySelector('.tool-card.game');
+          var card = document.querySelector('.tool-card.game[href="stack/index.html"]');
           card.insertBefore(el, card.querySelector('.tool-cta'));
         }
       } catch (e) {}
