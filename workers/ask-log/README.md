@@ -7,6 +7,18 @@ Stores, in a D1 database, with the visitor's IP and Cloudflare's location guess:
 - each visit to the home page (`home`), a tool, game or Learn lesson: opened, whether they interacted, seconds in view (sent by `/track.js`).
   Learn shows up as `learn` (the overview) and `learn/ml/<lesson>` (e.g. `learn/ml/knn`), one visit per lesson opened.
 
+It also serves the **game leaderboards** (`src/leaderboard.js`, `/api/leaderboard…`) for Stack Tower, AR Survival and
+Grave Mistake, used by `games/leaderboard.js`:
+- every browser gets a player with a random username (e.g. `SwiftFalcon42`) the first time it shows a board or sends
+  a score; the player can rename it (3–16 letters, digits, `_`). The same name is used in every game.
+- names are unique ignoring case. A UNIQUE index on `players.name_key` enforces it, so of two players claiming one
+  name at the same moment exactly one succeeds and the other is told it's taken.
+- the browser keeps the player id and a secret token; only the token's hash is stored, so a player can't be renamed
+  or have scores posted by anyone else. Scores are still sent by the page, so a determined cheater can post a fake
+  one: the server only rejects impossible values and rate-limits. Remove one with
+  `DELETE FROM scores WHERE player_id = (SELECT id FROM players WHERE name_key = 'name')`.
+- Grave Mistake's `maxScore` in `src/leaderboard.js` is its number of levels: update it when levels are added.
+
 ## Setup / after changing schema.sql
 
 ```sh

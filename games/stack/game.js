@@ -1,4 +1,5 @@
-/* Stack Tower — a one-button stacking game on a 2D canvas. No dependencies; scores live in localStorage. */
+/* Stack Tower — a one-button stacking game on a 2D canvas. Stats live in localStorage; best scores also go to the
+   global leaderboard (../leaderboard.js). */
 (() => {
   'use strict';
   const $ = (s) => document.querySelector(s);
@@ -147,6 +148,14 @@
     rec.history.unshift({ s, p: runPerfects, c: runBestCombo, t: Date.now(), b: isBest });
     rec.history = rec.history.slice(0, 20);
     saveRec();
+    const rankEl = $('#overRank');
+    rankEl.hidden = true;
+    const sent = window.Leaderboard && s > 0 ? Leaderboard.submit('stack', s) : null;
+    sent?.then((r) => {
+      if (!r || !r.rank || state !== 'over') return;
+      rankEl.textContent = r.improved ? `Your new best is #${r.rank} worldwide` : `Your best is #${r.rank} worldwide`;
+      rankEl.hidden = false;
+    });
 
     setTimeout(() => {
       $('#finalScore').textContent = s;
@@ -189,7 +198,21 @@
     if (d.toDateString() === y.toDateString()) return 'Yesterday ' + time;
     return d.toLocaleDateString([], { month: 'short', day: 'numeric' }) + ' ' + time;
   }
-  function openScores() {
+  let board = null;
+  function showTab(which) {
+    const onBoard = which === 'board';
+    $('#tabBoard').setAttribute('aria-selected', String(onBoard));
+    $('#tabMine').setAttribute('aria-selected', String(!onBoard));
+    $('#paneBoard').hidden = $('#boardNote').hidden = !onBoard;
+    $('#paneMine').hidden = onBoard;
+    if (onBoard) {
+      if (!window.Leaderboard) { $('#paneBoard').textContent = 'The leaderboard couldn’t load.'; return; }
+      if (board) board.refresh();
+      else board = Leaderboard.mount($('#paneBoard'), { game: 'stack', unit: 'Blocks' });
+    }
+  }
+  function openScores(tab = 'board') {
+    showTab(tab);
     $('#statGrid').innerHTML = [
       [rec.best, 'Best score'], [rec.games, 'Games played'], [avg(), 'Average'], [rec.bestCombo, 'Best perfect combo'],
       [rec.perfects, 'Perfect drops'], [rec.blocks, 'Blocks stacked'],
@@ -538,7 +561,10 @@
   $('#btnPlay').onclick = start;
   $('#btnAgain').onclick = start;
   $('#btnScores').onclick = () => { if (state !== 'play') openScores(); };
-  $('#btnScores2').onclick = openScores;
+  $('#btnScores2').onclick = () => openScores();
+  $('#btnBoard').onclick = () => openScores();
+  $('#tabBoard').onclick = () => showTab('board');
+  $('#tabMine').onclick = () => showTab('mine');
   $('#btnCloseScores').onclick = closeScores;
   $('#btnLook').onclick = () => { if (state !== 'play') openLook(); };
   $('#btnLook2').onclick = openLook;
@@ -557,10 +583,10 @@
   });
   $('#btnSound').onclick = () => setSound(!soundOn);
   $('#btnReset').onclick = () => {
-    if (!confirm('Reset all your Stack Tower scores on this device?')) return;
+    if (!confirm('Reset your Stack Tower stats on this device? Your leaderboard score stays.')) return;
     rec = blank();
     saveRec();
-    openScores();
+    openScores('mine');
     hud();
   };
   // buttons shouldn't also count as a drop via the space key

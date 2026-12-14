@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Stack Tower: Free One-Tap Stacking Game — Bibek Koirala</title>
-<meta name="description" content="Stack Tower: a free one-tap arcade game. Drop the sliding blocks, land perfect stacks and beat your best — scores are saved on your device.">
+<meta name="description" content="Stack Tower: a free one-tap arcade game. Drop the sliding blocks, land perfect stacks and climb the global leaderboard.">
 <link rel="canonical" href="https://bibek-koirala.com.np/games/stack/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Bibek Koirala">
 <meta property="og:title" content="Stack Tower: Free One-Tap Stacking Game — Bibek Koirala">
-<meta property="og:description" content="Stack Tower: a free one-tap arcade game. Drop the sliding blocks, land perfect stacks and beat your best — scores are saved on your device.">
+<meta property="og:description" content="Stack Tower: a free one-tap arcade game. Drop the sliding blocks, land perfect stacks and climb the global leaderboard.">
 <meta property="og:url" content="https://bibek-koirala.com.np/games/stack/">
 <meta property="og:image" content="https://bibek-koirala.com.np/images/og-image.jpg">
 <meta name="twitter:card" content="summary_large_image">
@@ -35,7 +35,7 @@
     "url": "https://bibek-koirala.com.np/"
   },
   "url": "https://bibek-koirala.com.np/games/stack/",
-  "description": "Stack Tower: a free one-tap arcade game. Drop the sliding blocks, land perfect stacks and beat your best — scores are saved on your device.",
+  "description": "Stack Tower: a free one-tap arcade game. Drop the sliding blocks, land perfect stacks and climb the global leaderboard.",
   "image": "https://bibek-koirala.com.np/images/og-image.jpg"
 }
 </script>
@@ -43,6 +43,7 @@
   try { if (localStorage.getItem('theme') !== 'dark') document.documentElement.setAttribute('data-theme', 'light'); } catch (e) { document.documentElement.setAttribute('data-theme', 'light'); }
 </script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='5' y='15' width='14' height='5' rx='1.5' fill='%2322d3ee'/%3E%3Crect x='6' y='9.5' width='12' height='5' rx='1.5' fill='%23818cf8'/%3E%3Crect x='8' y='4' width='9' height='5' rx='1.5' fill='%23c084fc'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../leaderboard.css">
 <link rel="stylesheet" href="game.css">
 </head>
 <body>
@@ -59,7 +60,7 @@
     <button class="icon-btn" id="btnLook" title="Customize background &amp; blocks" aria-label="Customize background and blocks">
       <svg class="ic" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-.5-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5C21 6.4 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10" cy="7" r="1.2"/><circle cx="14.5" cy="7" r="1.2"/></svg>
     </button>
-    <button class="icon-btn" id="btnScores" title="Your scores" aria-label="Your scores">
+    <button class="icon-btn" id="btnScores" title="Leaderboard &amp; your scores" aria-label="Leaderboard and your scores">
       <svg class="ic" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg>
     </button>
   </div>
@@ -73,6 +74,7 @@
     <h1>Stack <span>Tower</span></h1>
     <p>Drop each sliding block on the tower. Whatever hangs over the edge is sliced off — land it <b>perfectly</b> to build a combo and grow the block back.</p>
     <div class="btns"><button class="btn primary lg" id="btnPlay">Play</button><button class="btn" id="btnLook2">Customize</button></div>
+    <button class="link-btn" id="btnBoard">Leaderboard</button>
     <p class="keys"><kbd>Space</kbd> / click / tap to drop</p>
     <div class="mini-stats" id="startStats"></div>
   </section>
@@ -81,20 +83,29 @@
     <div class="badge" id="newBest" hidden>New best!</div>
     <div class="final"><span id="finalScore">0</span><small>blocks</small></div>
     <div class="row-stats" id="overStats"></div>
+    <p class="rank-line" id="overRank" hidden></p>
     <div class="btns">
       <button class="btn primary lg" id="btnAgain">Play again</button>
-      <button class="btn" id="btnScores2">Scores</button>
+      <button class="btn" id="btnScores2">Leaderboard</button>
     </div>
     <p class="keys"><kbd>Space</kbd> to play again</p>
   </section>
 
   <section class="card wide" id="scoresCard" hidden>
-    <div class="card-head"><h2>Your scores</h2><button class="icon-btn" id="btnCloseScores" aria-label="Close"><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-    <div class="stat-grid" id="statGrid"></div>
-    <h3>Recent games</h3>
-    <ol class="history" id="history"></ol>
-    <p class="note">Saved in this browser on this device only — nothing is uploaded.</p>
-    <button class="btn danger" id="btnReset">Reset scores</button>
+    <div class="card-head"><h2>Scores</h2><button class="icon-btn" id="btnCloseScores" aria-label="Close"><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="tabs" role="tablist">
+      <button role="tab" id="tabBoard" aria-selected="true" aria-controls="paneBoard">Leaderboard</button>
+      <button role="tab" id="tabMine" aria-selected="false" aria-controls="paneMine">My stats</button>
+    </div>
+    <div id="paneBoard" role="tabpanel" aria-labelledby="tabBoard"></div>
+    <p class="note" id="boardNote">Everyone’s best score. Your best is sent with your username when a game ends.</p>
+    <div id="paneMine" role="tabpanel" aria-labelledby="tabMine" hidden>
+      <div class="stat-grid" id="statGrid"></div>
+      <h3>Recent games</h3>
+      <ol class="history" id="history"></ol>
+      <p class="note">These stats are kept in this browser. Only your best score and username go to the leaderboard.</p>
+      <button class="btn danger" id="btnReset">Reset my stats</button>
+    </div>
   </section>
   <section class="card wide" id="lookCard" hidden>
     <div class="card-head"><h2>Customize</h2><button class="icon-btn" id="btnCloseLook" aria-label="Close"><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -119,6 +130,7 @@
   </section>
 </main>
 <input type="file" id="photoFile" accept="image/*" hidden>
+<script src="../leaderboard.js"></script>
 <script src="game.js"></script>
 <script src="../../track.js" defer></script>
 </body>

@@ -140,3 +140,11 @@ kbd { font: 12px/1 ui-monospace, monospace; padding: 2px 6px; border: 1px solid 
 .photo-btns { display: flex; gap: 6px; margin-left: auto; }
 .btn.sm { height: 32px; padding: 0 12px; font-size: 13px; }
 .note.warn { color: var(--gold); }
+
+/* leaderboard */
+:root { --lb-fg: var(--fg); --lb-mut: var(--mut); --lb-line: var(--line); --lb-acc: var(--acc); --lb-acc-fg: #fff; --lb-soft: var(--acc-soft); --lb-input-bg: var(--bg-2); }
+.tabs { display: flex; gap: 4px; margin-bottom: 14px; padding: 4px; border-radius: 999px; background: var(--acc-soft); }
+.tabs button { flex: 1; height: 34px; border: 0; border-radius: 999px; background: transparent; color: var(--fg-2); font-weight: 600; cursor: pointer; }
+.tabs button[aria-selected="true"] { background: var(--grad); color: #fff; }
+.link-btn { margin-top: 12px; padding: 4px 8px; border: 0; background: none; color: var(--acc); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.rank-line { margin: -10px 0 16px !important; color: var(--acc) !important; font-weight: 700; }

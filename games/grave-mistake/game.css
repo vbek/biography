@@ -62,3 +62,9 @@ button { font: inherit; color: inherit; }
   .hud-deaths b { min-width: 2ch; }
   .icon-btn { width: 34px; height: 34px; }
 }
+
+/* ---------- leaderboard ---------- */
+#cards { --lb-fg: var(--fg); --lb-mut: var(--mut); --lb-line: var(--line); --lb-acc: var(--acc); --lb-acc-fg: #06302b; --lb-soft: rgba(45, 212, 191, .14); --lb-input-bg: rgba(0, 0, 0, .25); }
+.card.wide { width: min(100%, 500px); }
+.board { margin-bottom: 12px; }
+.rank-line { color: var(--acc) !important; font-weight: 700; }

@@ -1345,7 +1345,7 @@
   /* ---------- game flow ---------- */
   let countdownTimer = 0;
   function showOnly(id) {
-    for (const c of ['#menu', '#pauseCard', '#overCard']) $(c).hidden = c !== id;
+    for (const c of ['#menu', '#pauseCard', '#overCard', '#boardCard']) $(c).hidden = c !== id;
   }
   function resetRun() {
     objects = [];
@@ -1441,6 +1441,14 @@
       ['Pushed', pushes], ['Best streak', bestCombo], ['High score', rec.best.toLocaleString()],
     ].map(([k, v]) => `<div><b>${v}</b>${k}</div>`).join('');
     setBanner('');
+    const rankEl = $('#overRank');
+    rankEl.hidden = true;
+    const sent = window.Leaderboard && score > 0 ? Leaderboard.submit('ar-survival', score) : null;
+    sent?.then((r) => {
+      if (!r || !r.rank || state !== 'over') return;
+      rankEl.textContent = r.improved ? `Your new best is #${r.rank} worldwide` : `Your best is #${r.rank} worldwide`;
+      rankEl.hidden = false;
+    });
     setTimeout(() => { if (state === 'over') { showOnly('#overCard'); $('#btnAgain').focus({ preventScroll: true }); } }, 750);
   }
   function toMenu() {
@@ -1645,6 +1653,19 @@
   $('#btnAgain').onclick = beginRun;
   $('#btnMenu').onclick = toMenu;
   $('#btnPause').onclick = pauseGame;
+  // The leaderboard opens from the menu or the game-over card and goes back to whichever it came from.
+  let board = null, boardFrom = '#menu';
+  function openBoard(from) {
+    boardFrom = from;
+    showOnly('#boardCard');
+    if (!window.Leaderboard) $('#boardPane').textContent = 'The leaderboard couldn’t load.';
+    else if (board) board.refresh();
+    else board = Leaderboard.mount($('#boardPane'), { game: 'ar-survival', unit: 'Points' });
+    $('#btnCloseBoard').focus({ preventScroll: true });
+  }
+  $('#btnBoard').onclick = () => openBoard('#menu');
+  $('#btnBoard2').onclick = () => openBoard('#overCard');
+  $('#btnCloseBoard').onclick = () => showOnly(boardFrom);
   $('#btnReset').onclick = () => {
     const { theme, backdrop: b, view } = rec;
     rec = { ...blank(), theme, backdrop: b, view };

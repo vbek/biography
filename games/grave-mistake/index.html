@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Grave Mistake: Free Troll Platformer Game — Bibek Koirala</title>
-<meta name="description" content="Grave Mistake: a free trap-filled platformer. The floor lies, the door runs away and the signs are not your friends. You will die. Try again. Progress is saved on your device.">
+<meta name="description" content="Grave Mistake: a free trap-filled platformer. The floor lies, the door runs away and the signs are not your friends. You will die. Try again. Race the global leaderboard for the fewest deaths.">
 <link rel="canonical" href="https://bibek-koirala.com.np/games/grave-mistake/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Bibek Koirala">
 <meta property="og:title" content="Grave Mistake: Free Troll Platformer Game — Bibek Koirala">
-<meta property="og:description" content="Grave Mistake: a free trap-filled platformer. The floor lies, the door runs away and the signs are not your friends. You will die. Try again. Progress is saved on your device.">
+<meta property="og:description" content="Grave Mistake: a free trap-filled platformer. The floor lies, the door runs away and the signs are not your friends. You will die. Try again. Race the global leaderboard for the fewest deaths.">
 <meta property="og:url" content="https://bibek-koirala.com.np/games/grave-mistake/">
 <meta property="og:image" content="https://bibek-koirala.com.np/images/og-image.jpg">
 <meta name="twitter:card" content="summary_large_image">
@@ -35,7 +35,7 @@
     "url": "https://bibek-koirala.com.np/"
   },
   "url": "https://bibek-koirala.com.np/games/grave-mistake/",
-  "description": "Grave Mistake: a free trap-filled platformer. The floor lies, the door runs away and the signs are not your friends. You will die. Try again. Progress is saved on your device.",
+  "description": "Grave Mistake: a free trap-filled platformer. The floor lies, the door runs away and the signs are not your friends. You will die. Try again. Race the global leaderboard for the fewest deaths.",
   "image": "https://bibek-koirala.com.np/images/og-image.jpg"
 }
 </script>
@@ -43,6 +43,7 @@
   try { if (localStorage.getItem('theme') !== 'dark') document.documentElement.setAttribute('data-theme', 'light'); } catch (e) { document.documentElement.setAttribute('data-theme', 'light'); }
 </script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 21V10a5 5 0 0 1 10 0v11z' fill='%232dd4bf'/%3E%3Cpath d='M12 8v7M9.5 10.5h5' stroke='%23134e4a' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../leaderboard.css">
 <link rel="stylesheet" href="game.css">
 </head>
 <body>
@@ -55,6 +56,9 @@
     <button class="icon-btn" id="btnSound" title="Sound on/off (M)" aria-label="Toggle sound" aria-pressed="true">
       <svg class="ic on" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>
       <svg class="ic off" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM17 9l5 6M22 9l-5 6"/></svg>
+    </button>
+    <button class="icon-btn" id="btnBoard" title="Leaderboard" aria-label="Leaderboard">
+      <svg class="ic" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg>
     </button>
     <button class="icon-btn" id="btnLevels" title="Levels" aria-label="Levels">
       <svg class="ic" viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>
@@ -71,6 +75,7 @@
   <div id="cards"></div>
 </main>
 <script src="rules.js"></script>
+<script src="../leaderboard.js"></script>
 <script src="game.js"></script>
 <script src="../../track.js" defer></script>
 </body>

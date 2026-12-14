@@ -10,8 +10,15 @@
   const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* ----- saved progress ----- */
-  let save = { reached: 0, deaths: 0, level: 0, best: null, done: 0 };
-  try { save = { ...save, ...JSON.parse(localStorage.getItem(SAVE_KEY)) }; } catch {}
+  // run: levels cleared in order, from level 1, since the death count was last reset. That (and the deaths it took)
+  // is what goes on the leaderboard, so skipping ahead with the level picker after a finished run earns nothing.
+  let save = { reached: 0, deaths: 0, level: 0, best: null, done: 0, run: 0 };
+  try {
+    const old = JSON.parse(localStorage.getItem(SAVE_KEY));
+    save = { ...save, ...old };
+    // saves from before the leaderboard: a first run so far was played in order, a later one can't be told apart
+    if (old && old.run === undefined) save.run = save.done ? 0 : save.reached;
+  } catch {}
   const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch {} };
 
   /* ----- sound ----- */
@@ -378,7 +385,13 @@
     graves.push({ x, y: gy, up });
     if (graves.length > 40) graves.shift();
   }
+  let lastSubmit = null;
   function afterWin() {
+    if (level === save.run) {
+      save.run++;
+      persist();
+      if (window.Leaderboard) lastSubmit = Leaderboard.submit('grave-mistake', save.run, save.deaths);
+    }
     if (level + 1 < R.LEVELS.length) { loadLevel(level + 1); return; }
     finished = true;
     save.done++;
@@ -543,7 +556,8 @@
       <p>Reach the door. The floor lies, the signs lie, and sometimes the door runs away. You will die a lot, and every grave marks something you've learned.</p>
       <p>${touch ? '<b>Move:</b> slide the joystick · <b>Jump:</b> tap anywhere else' : '<b>Move:</b> arrows or A D · <b>Jump:</b> space, up or click · <b>Retry:</b> R · <b>Zoom:</b> + − or scroll'}</p>
       ${touch ? stickChooser() : ''}
-      <div class="btns"><button class="btn primary" id="go">${going ? 'Continue' : 'Play'}</button>${going ? '<button class="btn" id="levels">Levels</button>' : ''}</div>`);
+      <div class="btns"><button class="btn primary" id="go">${going ? 'Continue' : 'Play'}</button>${going ? '<button class="btn" id="levels">Levels</button>' : ''}<button class="btn" id="board">Leaderboard</button></div>`);
+    c.querySelector('#board').addEventListener('click', () => showBoard(showStart));
     c.querySelector('#go').addEventListener('click', () => { wakeAudio(); closeCards(); started = true; loadLevel(Math.min(save.level, save.reached)); });
     c.querySelector('#levels')?.addEventListener('click', showLevels);
     c.querySelector('#go').focus();
@@ -553,7 +567,8 @@
     const c = card(`<h1>Levels</h1><p>${save.deaths} deaths so far${save.best !== null ? ` · best full run: ${save.best}` : ''}</p>
       <div class="grid">${buttons}</div>
       ${matchMedia('(pointer: coarse)').matches ? stickChooser() : ''}
-      <div class="btns">${started ? '<button class="btn primary" id="back">Keep playing</button>' : ''}<button class="btn" id="wipe">Reset progress</button></div>`);
+      <div class="btns">${started ? '<button class="btn primary" id="back">Keep playing</button>' : ''}<button class="btn" id="board">Leaderboard</button><button class="btn" id="wipe">Reset progress</button></div>`);
+    c.querySelector('#board').addEventListener('click', () => showBoard(showLevels));
     c.querySelector('.grid').addEventListener('click', (e) => {
       const i = e.target.dataset?.i;
       if (i !== undefined && !e.target.disabled) { wakeAudio(); closeCards(); started = true; loadLevel(Number(i)); }
@@ -562,16 +577,45 @@
     const wipe = c.querySelector('#wipe');
     wipe.addEventListener('click', () => {
       if (wipe.dataset.sure) {
-        save = { reached: 0, deaths: 0, level: 0, best: null, done: 0 };
+        save = { reached: 0, deaths: 0, level: 0, best: null, done: 0, run: 0 };
         persist(); started = false; loadLevel(0); showStart();
       } else { wipe.dataset.sure = '1'; wipe.textContent = 'Tap again to erase'; }
     });
   }
   function showFinish() {
     const c = card(`<h1>You escaped!</h1><p>It only took <b>${save.deaths}</b> ${save.deaths === 1 ? 'death' : 'deaths'}.${save.best === save.deaths && save.done > 1 ? ' A new best!' : ''} Think you can do better?</p>
-      <div class="btns"><button class="btn primary" id="again">Play again</button><a class="btn" href="../index.html" style="color:inherit;text-decoration:none">More games</a></div>`);
-    c.querySelector('#again').addEventListener('click', () => { save.deaths = 0; finished = false; persist(); closeCards(); loadLevel(0); });
+      <p class="rank-line" hidden></p>
+      <div class="btns"><button class="btn primary" id="again">Play again</button><button class="btn" id="board">Leaderboard</button><a class="btn" href="../index.html" style="color:inherit;text-decoration:none">More games</a></div>`);
+    c.querySelector('#again').addEventListener('click', () => { save.deaths = 0; save.run = 0; finished = false; persist(); closeCards(); loadLevel(0); });
+    c.querySelector('#board').addEventListener('click', () => showBoard(showFinish));
+    const rankEl = c.querySelector('.rank-line');
+    lastSubmit?.then((r) => {
+      if (!r || !r.rank || !rankEl.isConnected) return;
+      rankEl.textContent = `You're #${r.rank} on the leaderboard`;
+      rankEl.hidden = false;
+    });
   }
+  // Ranked by levels cleared in one run, then by the fewest deaths it took.
+  const LAST = R.LEVELS.length;
+  const boardText = (r) => `${r.score >= LAST ? 'Escaped' : `Level ${r.score}/${LAST}`} · ${r.extra.toLocaleString()} ${r.extra === 1 ? 'death' : 'deaths'}`;
+  // back: the screen to return to, or null to close the card and carry on playing
+  function showBoard(back) {
+    const c = card(`<h1>Leaderboard</h1><p>Most levels cleared in one run, then fewest deaths.</p><div class="board"></div>
+      <div class="btns"><button class="btn primary" id="back">${back ? 'Back' : 'Keep playing'}</button></div>`);
+    c.classList.add('wide');
+    if (window.Leaderboard) Leaderboard.mount(c.querySelector('.board'), { game: 'grave-mistake', unit: 'Progress', format: boardText });
+    else c.querySelector('.board').textContent = 'The leaderboard couldn’t load.';
+    const done = () => (back ? back() : closeCards());
+    c.querySelector('#back').addEventListener('click', done);
+    c.querySelector('#back').focus();
+    leaveBoard = done;
+  }
+  let leaveBoard = null;
+  $('#btnBoard').addEventListener('click', () => {
+    if (cards.querySelector('.board')) { leaveBoard?.(); return; }   // the button toggles the board
+    const back = finished ? showFinish : !started ? showStart : !cards.firstChild ? null : showLevels;
+    showBoard(back);
+  });
   $('#btnLevels').addEventListener('click', () => { if (cards.firstChild && started) closeCards(); else showLevels(); });
 
   /* ----- sharp on every screen ----- */

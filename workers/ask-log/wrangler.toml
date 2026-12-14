@@ -10,6 +10,9 @@ routes = [
   { pattern = "www.bibek-koirala.com.np/api/ask-log*", zone_name = "bibek-koirala.com.np" },
   { pattern = "bibek-koirala.com.np/api/visit*", zone_name = "bibek-koirala.com.np" },
   { pattern = "www.bibek-koirala.com.np/api/visit*", zone_name = "bibek-koirala.com.np" },
+  # Game leaderboards and usernames
+  { pattern = "bibek-koirala.com.np/api/leaderboard*", zone_name = "bibek-koirala.com.np" },
+  { pattern = "www.bibek-koirala.com.np/api/leaderboard*", zone_name = "bibek-koirala.com.np" },
   # App downloads: the Worker logs the download and passes the file through from the site
   { pattern = "bibek-koirala.com.np/games/chesssight/ChessSight.apk*", zone_name = "bibek-koirala.com.np" },
   { pattern = "www.bibek-koirala.com.np/games/chesssight/ChessSight.apk*", zone_name = "bibek-koirala.com.np" },

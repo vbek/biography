@@ -4,6 +4,7 @@
 //   GET  /games/chesssight/ChessSight.apk passes the file through from the site and logs the download
 //   POST /api/ask-log                     called by ask/ask.js after each answer
 //   POST /api/visit                       called by track.js when a tool/game opens and when it's left
+//   /api/leaderboard...                   game leaderboards and usernames (see leaderboard.js)
 //   GET  /api/ask-log?key=...             Ask About Me dashboard (needs ADMIN_KEY)
 //   GET  /api/ask-log?key=...&view=visits tool/game visits dashboard (&app=games/ludo to start filtered)
 //   GET  /api/ask-log?key=...&view=apps   per-app dashboard
@@ -15,6 +16,7 @@
 
 import PAGE from './dashboard.html';
 import { WORLD } from './world.js';
+import { leaderboard, leaderboardCleanup } from './leaderboard.js';
 
 const SITE_HOSTS = ['bibek-koirala.com.np', 'www.bibek-koirala.com.np'];
 const QUESTIONS_PER_IP_PER_MINUTE = 20;
@@ -27,6 +29,7 @@ export default {
     async fetch(request, env, ctx) {
         const url = new URL(request.url);
         if (/\.apk$/i.test(url.pathname)) return download(request, url, env, ctx);
+        if (url.pathname.startsWith('/api/leaderboard')) return leaderboard(request, url, env, { fromSite, readJson });
         if (url.pathname.startsWith('/api/visit')) {
             if (request.method === 'POST') return visit(request, env);
         } else if (request.method === 'POST') {
@@ -45,6 +48,7 @@ export default {
             // Downloads are kept so the all-time count stays right, but lose everything that points at a person.
             env.DB.prepare(`UPDATE downloads SET ip = NULL, user_agent = NULL, referrer = NULL, city = NULL, region = NULL,
                 asn = NULL, as_org = NULL, lat = NULL, lon = NULL WHERE ts < datetime('now', ?) AND ip IS NOT NULL`).bind(days),
+            leaderboardCleanup(env),
         ]);
     },
 };

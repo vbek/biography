@@ -67,3 +67,34 @@ CREATE TABLE IF NOT EXISTS downloads (
 );
 CREATE INDEX IF NOT EXISTS downloads_ip_ts ON downloads (ip, ts);
 CREATE INDEX IF NOT EXISTS downloads_ts ON downloads (ts);
+
+-- Game leaderboards (src/leaderboard.js). One player per browser, shared by every game.
+CREATE TABLE IF NOT EXISTS players (
+    id TEXT PRIMARY KEY,         -- random UUID, kept in the player's browser
+    token_hash TEXT NOT NULL,    -- SHA-256 of the secret token the browser also keeps
+    name TEXT NOT NULL,          -- shown on the leaderboards, as typed
+    name_key TEXT NOT NULL,      -- lower-case name: the UNIQUE index makes names unique ignoring case, even under races
+    ip TEXT,                     -- only for the sign-up rate limit; cleared after a day
+    created TEXT NOT NULL,
+    updated TEXT NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS players_name_key ON players (name_key);
+CREATE INDEX IF NOT EXISTS players_ip_created ON players (ip, created);
+
+-- Each player's best per game. Ranked by score (high first), then extra (low first), then the earlier ts.
+CREATE TABLE IF NOT EXISTS scores (
+    game TEXT NOT NULL,          -- stack, ar-survival, grave-mistake
+    player_id TEXT NOT NULL REFERENCES players (id),
+    score INTEGER NOT NULL,      -- points, blocks, or (Grave Mistake) levels cleared in one run
+    extra INTEGER NOT NULL DEFAULT 0, -- Grave Mistake: deaths that run took; 0 elsewhere
+    ts TEXT NOT NULL,            -- when this best was set
+    PRIMARY KEY (game, player_id)
+);
+CREATE INDEX IF NOT EXISTS scores_rank ON scores (game, score DESC, extra, ts);
+
+-- Recent submissions, for the per-player rate limit; rows older than 10 minutes are deleted as new ones arrive.
+CREATE TABLE IF NOT EXISTS score_log (
+    player_id TEXT NOT NULL,
+    ts TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS score_log_player_ts ON score_log (player_id, ts);
