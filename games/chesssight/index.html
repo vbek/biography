@@ -22,7 +22,7 @@
       "name": "ChessSight",
       "operatingSystem": "Android 12 or newer",
       "applicationCategory": "GameApplication",
-      "softwareVersion": "1.11-test",
+      "softwareVersion": "1.12",
       "fileSize": "34123208",
       "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
       "author": {
@@ -180,17 +180,15 @@
                 <div class="get" id="get">
                     <!-- Android and computer: download button (default without JavaScript too) -->
                     <div id="dlBlock" class="get">
-                        <div><a class="btn-dl" id="dlBtn" href="ChessSight.apk?v=1.11-test" download="ChessSight.apk" type="application/vnd.android.package-archive">
+                        <div><a class="btn-dl" id="dlBtn" href="ChessSight.apk?v=1.12" download="ChessSight.apk" type="application/vnd.android.package-archive">
                             <i class="fab fa-android"></i>
-                            <span>Download for Android<small id="dlSub">ChessSight APK · v1.11-test · 32.5 MB</small></span>
+                            <span>Download for Android<small id="dlSub">ChessSight APK · v1.12 · 32.5 MB</small></span>
                         </a></div>
                         <div class="meta-line">
-                            <span><i class="fas fa-code-branch"></i>Version <b data-f="version">1.11-test</b></span>
+                            <span><i class="fas fa-code-branch"></i>Version <b data-f="version">1.12</b></span>
                             <span><i class="fas fa-weight-hanging"></i><span data-f="size">32.5 MB</span></span>
                             <span><i class="fas fa-mobile-screen"></i>Android 12 or newer</span>
-                            <span class="warn"><i class="fas fa-hourglass-half"></i>Works until <b>12 Dec 2026</b></span>
                         </div>
-                        <div class="notice amber"><i class="fas fa-flask"></i><span><b>Test build:</b> this version stops working at the end of <b>12 December 2026</b> (midnight US Central time). It needs the internet once after installing and after each phone restart, only to check the date. A newer version will replace it here.</span></div>
                         <div class="qr-box card" id="qrBox" hidden>
                             <img id="qrImg" alt="QR code linking to this page">
                             <p><b style="color:var(--text)">On a computer?</b><br>Scan this with your Android phone to open this page there and install ChessSight directly.</p>
@@ -200,8 +198,6 @@
                     <!-- iPhone / iPad -->
                     <div id="iosBlock" class="notice" hidden><i class="fab fa-apple"></i><span><b>iPhone version coming later.</b> Apple doesn't allow sharing test apps without TestFlight or the App Store, so there is no iPhone download yet. Meanwhile, watch the demos below, or open this page on an Android phone.</span></div>
 
-                    <!-- after the test period -->
-                    <div id="endedBlock" class="notice amber" hidden><i class="fas fa-circle-pause"></i><span><b>The test has ended.</b> A new version is coming soon.</span></div>
 
                     <p class="fair-hint"><i class="fas fa-scale-balanced"></i> For training, analysis and casual games only. <a href="#notices">Fair play &amp; privacy</a></p>
                 </div>
@@ -310,7 +306,6 @@
                 <li><i class="fas fa-triangle-exclamation"></i>Very fast games can confuse it.</li>
                 <li><i class="fas fa-triangle-exclamation"></i>The Android version reads square colours, not piece types (piece types are iPhone only so far).</li>
                 <li><i class="fas fa-triangle-exclamation"></i>Glasses need Developer Mode in the Meta AI app.</li>
-                <li><i class="fas fa-triangle-exclamation"></i>Test version: works until 12 December 2026, and needs the internet once after installing and after each phone restart, only to check the date.</li>
             </ul>
         </section>
 
@@ -339,8 +334,8 @@
 
         <!-- ================= SMALL PRINT ================= -->
         <div class="fine">
-            ChessSight <span data-f="version">1.11-test</span> (versionCode <span data-f="versionCode">13</span>), built <span data-f="built">7 Dec 2026 04:26 UTC</span> · package <code>com.bibekkoirala.chesssight</code> · Android 12+ (minSdk 31) · <span data-f="bytes">34,123,208</span> bytes<br>
-            SHA-256: <code id="sha">0591a9d1391cc3fc40a211618d80292dda1c0c3d88c377c659b09ebdf5d2ff73</code><button type="button" id="copySha">Copy</button><br>
+            ChessSight <span data-f="version">1.12</span> (versionCode <span data-f="versionCode">14</span>), built <span data-f="built">15 Dec 2026 16:04 UTC</span> · package <code>com.bibekkoirala.chesssight</code> · Android 12+ (minSdk 31) · <span data-f="bytes">34,106,612</span> bytes<br>
+            SHA-256: <code id="sha">6165f81e5cb42564b33f7ad60d4d0eae19ec2f7973d531a271ca731f9b3cf4e2</code><button type="button" id="copySha">Copy</button><br>
             &copy; 2026 Bibek Koirala.
         </div>
     </main>
@@ -350,11 +345,10 @@
     <script>
     (function () {
       'use strict';
-      // The test build stops at 13 Dec 2026, 00:00 US Central time (CST = UTC-6).
       var info = {
-        version: '1.11-test', versionCode: 13, built: '2026-12-07T04:26:00Z', size: 34123208,
-        sha256: '0591a9d1391cc3fc40a211618d80292dda1c0c3d88c377c659b09ebdf5d2ff73',
-        file: 'ChessSight.apk', expires: '2026-12-13T06:00:00Z'
+        version: '1.12', versionCode: 14, built: '2026-12-15T16:04:00Z', size: 34106612,
+        sha256: '6165f81e5cb42564b33f7ad60d4d0eae19ec2f7973d531a271ca731f9b3cf4e2',
+        file: 'ChessSight.apk'
       };
       var $ = function (id) { return document.getElementById(id); };
 
@@ -365,11 +359,8 @@
       var isComputer = !isAndroid && !isIOS;
 
       function render() {
-        var ended = Date.now() >= Date.parse(info.expires);
-        $('dlBlock').hidden = ended || isIOS;
-        $('iosBlock').hidden = !isIOS || ended;
-        $('endedBlock').hidden = !ended;
-        if (ended) return;
+        $('dlBlock').hidden = isIOS;
+        $('iosBlock').hidden = !isIOS;
         var mb = (info.size / 1048576).toFixed(1) + ' MB';
         // ?v= tells the download counter which version it was, and makes a new build bypass old caches
         $('dlBtn').href = info.file + '?v=' + encodeURIComponent(info.version);
@@ -394,8 +385,6 @@
       // android.json holds the latest build's details; update it together with the APK.
       fetch('android.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; })
         .then(function (j) { if (j && j.version) { Object.assign(info, j); render(); } }).catch(function () {});
-      // flip to "test ended" if the page stays open past the deadline
-      setInterval(render, 60000);
 
       $('copySha').addEventListener('click', function () {
         var b = this;
