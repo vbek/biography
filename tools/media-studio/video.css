@@ -9,6 +9,13 @@
 body.audio-only .video-only { display: none; }
 body.busy .panel, body.busy .bar .btn, body.busy .trimbar { opacity: .55; pointer-events: none; }
 
+/* crop overlay: a layer 10px larger than the video so edge handles aren't clipped */
+.crop-layer { position: absolute; overflow: hidden; pointer-events: none; }
+.crop-layer .crop { pointer-events: auto; }
+.crop-layer .crop .h { pointer-events: auto; width: 14px; height: 14px; }
+.crop-layer .crop .h::after { content: ""; position: absolute; inset: -8px; }
+.crop-layer .crop-size { bottom: auto; top: 6px; }
+
 /* trim timeline */
 .trimbar { flex: none; padding: 12px 16px 10px; border-top: 1px solid var(--line); background: var(--panel); }
 .track { position: relative; height: 36px; border-radius: 8px; background: var(--panel-2); cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; }

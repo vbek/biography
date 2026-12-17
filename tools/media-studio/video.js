@@ -21,7 +21,7 @@ const CODEC_NAME = { avc: 'H.264', hevc: 'H.265', vp9: 'VP9', av1: 'AV1', vp8: '
 const FORMAT_NAME = { 'QuickTime File Format': 'MOV (QuickTime)', WAVE: 'WAV', Matroska: 'MKV' };
 const codecName = (c) => c ? (CODEC_NAME[c] || (c.startsWith('pcm') ? 'PCM' : c.toUpperCase())) : '—';
 
-const st = { file: null, info: null, start: 0, end: 0, cues: [], cmp: 'off', busy: false, cancel: null, worker: null };
+const st = { file: null, info: null, start: 0, end: 0, cues: [], crop: null, cmp: 'off', busy: false, cancel: null, worker: null };
 
 /* ---------- small helpers ---------- */
 const even = (n) => Math.max(2, Math.round(n / 2) * 2);
@@ -94,7 +94,7 @@ async function openFile(file) {
   }
   if (!info.duration) { toast('This file has no playable media.', true); return; }
   if (st.file) URL.revokeObjectURL(video.src);
-  Object.assign(st, { file, info, start: 0, end: info.duration, cues: [] });
+  Object.assign(st, { file, info, start: 0, end: info.duration, cues: [], crop: null });
   document.body.classList.add('has-img');
   document.body.classList.toggle('audio-only', !info.hasVideo);
   $('#drop').hidden = true;
@@ -106,10 +106,12 @@ async function openFile(file) {
   $('#result').hidden = true;
   $('#rotate').value = '0';
   $('#res').value = 'orig';
+  $('#cropAspect').value = 'none';
   $('#subsBox').open = !info.hasVideo || $('#subsBox').open;
   $('#audioBox').open = !info.hasVideo || $('#audioBox').open;
   renderInfo();
   fillRes();
+  syncCrop();
   await fillCodecs();
   renderCues();
   updateTrim();
@@ -125,14 +127,20 @@ function renderInfo() {
 }
 
 /* ---------- output settings ---------- */
-function srcDims() {
+// Full frame after rotation; crop coordinates live in this space.
+function rawDims() {
   const { width: w, height: h } = st.info;
   return +$('#rotate').value % 180 ? [h, w] : [w, h];
+}
+const cropActive = () => { const [w, h] = rawDims(), c = st.crop; return !!c && (c.w < w || c.h < h); };
+// Size the output is based on: the cropped area when there is one.
+function srcDims() {
+  return cropActive() ? [st.crop.w, st.crop.h] : rawDims();
 }
 
 function outDims() {
   const [w, h] = srcDims(), v = $('#res').value;
-  if (v === 'orig') return { w, h, changed: false };
+  if (v === 'orig') return { w, h, changed: cropActive() };
   if (v === 'custom') return { w: even(+$('#cw').value || w), h: even(+$('#ch').value || h), changed: true, custom: true };
   const s = +v / Math.min(w, h);
   return { w: even(w * s), h: even(h * s), changed: true };
@@ -338,6 +346,7 @@ async function exportVideo() {
       if (pass > 1) setJob(`Fine-tuning the size (pass ${pass} of ${tries})…`, 0);
       const vopts = { codec: vcodec, forceTranscode: changes || vcodec !== st.info.vcodec };
       if (d.changed) Object.assign(vopts, { width: d.w, height: d.h, fit: d.custom ? $('#fit').value : 'fill' });
+      if (cropActive()) vopts.crop = { left: st.crop.x, top: st.crop.y, width: st.crop.w, height: st.crop.h };
       if ($('#fps').value) vopts.frameRate = +$('#fps').value;
       if ($('#rotate').value !== '0') vopts.rotate = +$('#rotate').value;
       if (st.cmp === 'quality') vopts.quality = new MB.Quality(QUALITY[+$('#quality').value]);
@@ -699,6 +708,146 @@ function bindTrack() {
   }
 }
 
+/* ---------- crop ---------- */
+const evenDown = (n) => Math.max(2, Math.floor(n / 2) * 2);
+
+function cropRatio() {
+  const v = $('#cropAspect').value;
+  if (v === 'custom') { const a = +$('#crW').value, b = +$('#crH').value; return a > 0 && b > 0 ? a / b : null; }
+  if (v.includes(':')) { const [a, b] = v.split(':').map(Number); return a / b; }
+  return null;
+}
+
+// Keep the box inside the frame, on even pixels, and snap it to the ratio when one is chosen.
+function setCrop(c, quiet) {
+  const [W, H] = rawDims(), r = cropRatio(), min = 16;
+  let { x, y, w, h } = c;
+  w = Math.max(min, Math.min(W, w));
+  h = Math.max(min, Math.min(H, h));
+  if (r) { if (w / h > r) w = h * r; else h = w / r; }
+  w = evenDown(w); h = evenDown(h);
+  x = Math.max(0, Math.min(W - w, Math.round(x / 2) * 2));
+  y = Math.max(0, Math.min(H - h, Math.round(y / 2) * 2));
+  st.crop = { x, y, w, h };
+  if (!quiet) cropChanged();
+}
+
+let cropTimer;
+function cropChanged(final) {
+  syncCrop();
+  fillRes();
+  update();
+  clearTimeout(cropTimer);
+  cropTimer = setTimeout(async () => { await fillCodecs(); update(); }, final ? 0 : 250);
+}
+
+// Largest box of the chosen ratio, centred where the current box is.
+function applyAspect() {
+  const v = $('#cropAspect').value, [W, H] = rawDims();
+  if (v === 'none') { st.crop = null; cropChanged(true); return; }
+  const c = st.crop || { x: 0, y: 0, w: W, h: H }, r = cropRatio();
+  let w = W, h = H;
+  if (r) { if (W / H > r) w = H * r; else h = W / r; }
+  if (!st.crop && !r) { w = W * 0.8; h = H * 0.8; }
+  else if (st.crop && !r) { w = c.w; h = c.h; }
+  const cx = c.x + c.w / 2, cy = c.y + c.h / 2;
+  setCrop({ x: cx - w / 2, y: cy - h / 2, w, h }, true);
+  cropChanged(true);
+}
+
+function syncCrop() {
+  if (!st.info?.hasVideo) return;
+  const v = $('#cropAspect').value, c = st.crop, rotated = +$('#rotate').value !== 0;
+  $('#cropFields').hidden = !c;
+  $('#rowRatio').hidden = v !== 'custom';
+  $('#cropNote').textContent = !c ? 'Pick a shape, then drag the box on the video (or type exact pixels). The crop is applied when you export.'
+    : rotated ? 'The box can’t be shown on the preview while rotated — use the numbers. Pixels are measured after rotation.'
+    : 'Drag the box or its handles on the video, or type exact pixels.';
+  if (c) {
+    const [W, H] = rawDims();
+    for (const [id, val, max] of [['#cx', c.x, W - c.w], ['#cy', c.y, H - c.h], ['#cwid', c.w, W], ['#chei', c.h, H]]) {
+      const el = $(id);
+      if (document.activeElement !== el) el.value = val;
+      el.max = max;
+    }
+  }
+  drawCropBox();
+}
+
+function drawCropBox() {
+  const layer = $('#cropLayer'), c = st.crop, w = video.clientWidth, h = video.clientHeight;
+  const show = !!c && !!w && !!h && +$('#rotate').value === 0 && st.info?.hasVideo;
+  layer.hidden = !show;
+  if (!show) return;
+  const [W, H] = rawDims(), m = 10, sx = w / W, sy = h / H;
+  layer.style.cssText = `left:${video.offsetLeft - m}px;top:${video.offsetTop - m}px;width:${w + m * 2}px;height:${h + m * 2}px`;
+  Object.assign($('#cropBox').style, { left: m + c.x * sx + 'px', top: m + c.y * sy + 'px', width: c.w * sx + 'px', height: c.h * sy + 'px' });
+  $('#cropSize').textContent = `${c.w} × ${c.h}`;
+}
+
+function bindCrop() {
+  const box = $('#cropBox');
+  let drag = null;
+  box.addEventListener('pointerdown', (e) => {
+    if (st.busy || !st.crop) return;
+    drag = { h: e.target.dataset.h || 'move', px: e.clientX, py: e.clientY, c: { ...st.crop } };
+    box.setPointerCapture(e.pointerId);
+    e.preventDefault();
+    e.stopPropagation();
+  });
+  box.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    const [W, H] = rawDims(), k = W / video.clientWidth, c0 = drag.c, r = cropRatio();
+    const dx = (e.clientX - drag.px) * k, dy = (e.clientY - drag.py) * k;
+    if (drag.h === 'move') { setCrop({ ...c0, x: c0.x + dx, y: c0.y + dy }); return; }
+    const hs = drag.h, minS = 16;
+    let L = c0.x, R = c0.x + c0.w, T = c0.y, B = c0.y + c0.h;
+    if (hs.includes('w')) L = Math.max(0, Math.min(R - minS, L + dx));
+    if (hs.includes('e')) R = Math.min(W, Math.max(L + minS, R + dx));
+    if (hs.includes('n')) T = Math.max(0, Math.min(B - minS, T + dy));
+    if (hs.includes('s')) B = Math.min(H, Math.max(T + minS, B + dy));
+    if (r) {
+      const corner = hs.length === 2;
+      let w = R - L, h = B - T;
+      if (corner) {
+        const aw = hs.includes('w') ? c0.x + c0.w : W - c0.x, ah = hs.includes('n') ? c0.y + c0.h : H - c0.y;
+        w = Math.min(Math.max(w, h * r), aw, ah * r); h = w / r;
+        if (hs.includes('w')) L = c0.x + c0.w - w; else R = L + w;
+        if (hs.includes('n')) T = c0.y + c0.h - h; else B = T + h;
+      } else if (hs === 'n' || hs === 's') {
+        const cx = c0.x + c0.w / 2, ah = hs === 'n' ? c0.y + c0.h : H - c0.y;
+        h = Math.min(h, ah, 2 * Math.min(cx, W - cx) / r); w = h * r;
+        L = cx - w / 2; R = cx + w / 2;
+        if (hs === 'n') T = B - h; else B = T + h;
+      } else {
+        const cy = c0.y + c0.h / 2, aw = hs === 'w' ? c0.x + c0.w : W - c0.x;
+        w = Math.min(w, aw, 2 * Math.min(cy, H - cy) * r); h = w / r;
+        T = cy - h / 2; B = cy + h / 2;
+        if (hs === 'w') L = R - w; else R = L + w;
+      }
+    }
+    setCrop({ x: L, y: T, w: R - L, h: B - T });
+  });
+  const stop = () => { if (drag) { drag = null; cropChanged(true); } };
+  box.addEventListener('pointerup', stop);
+  box.addEventListener('pointercancel', stop);
+
+  $('#cropAspect').onchange = applyAspect;
+  for (const id of ['#crW', '#crH']) $(id).addEventListener('input', () => { if (st.crop) applyAspect(); });
+  const num = (id, key) => $(id).addEventListener('input', () => {
+    const n = Math.round(+$(id).value);
+    if (!st.crop || !Number.isFinite(n) || $(id).value === '') return;
+    const c = { ...st.crop }, r = cropRatio();
+    c[key] = n;
+    if (r && key === 'w') c.h = n / r;
+    if (r && key === 'h') c.w = n * r;
+    setCrop(c);
+  });
+  num('#cx', 'x'); num('#cy', 'y'); num('#cwid', 'w'); num('#chei', 'h');
+  for (const id of ['#cx', '#cy', '#cwid', '#chei']) $(id).addEventListener('change', syncCrop);
+  $('#cropReset').onclick = () => { $('#cropAspect').value = 'none'; applyAspect(); };
+}
+
 /* ---------- wiring ---------- */
 function bindUI() {
   const open = () => !st.busy && $('#file').click();
@@ -723,7 +872,10 @@ function bindUI() {
   $('#burn').addEventListener('input', () => { $('#burn2').checked = $('#burn').checked; });
   $('#capSize').addEventListener('input', () => { $('#capSizeV').textContent = $('#capSize').value + '%'; });
   $('#res').onchange = async () => { update(); await fillCodecs(); update(); };
-  $('#rotate').onchange = async () => { fillRes(); await fillCodecs(); update(); };
+  $('#rotate').onchange = async () => {
+    if (st.crop) { st.crop = null; $('#cropAspect').value = 'none'; toast('Crop was cleared because the rotation changed.'); }
+    syncCrop(); fillRes(); await fillCodecs(); update();
+  };
   $('#fmt').onchange = async () => { await fillCodecs(); update(); };
   $('#vcodec').onchange = update;
   const custom = (src) => {
@@ -739,6 +891,7 @@ function bindUI() {
   $('#aFmt').onchange = () => { $('#aRateWrap').hidden = ['copy', 'wav'].includes($('#aFmt').value); };
   $('#aFmt').onchange();
 
+  bindCrop();
   // trim
   bindTrack();
   $('#setStart').onclick = () => setTrim('start', video.currentTime);
@@ -751,6 +904,7 @@ function bindUI() {
     if (clipPlay && video.currentTime >= st.end) { video.pause(); seek(st.end); }
     updateTrim();
     drawPreview();
+    drawCropBox();
   };
   video.addEventListener('timeupdate', tick);
   video.addEventListener('seeked', tick);
@@ -771,7 +925,7 @@ function bindUI() {
     video.style.cssText = `width:min(720px,100%);aspect-ratio:${w}/${h}`;
   });
   video.addEventListener('loadeddata', () => { video.style.cssText = ''; $('#noPreview').hidden = true; });
-  new ResizeObserver(drawPreview).observe(video);
+  new ResizeObserver(() => { drawPreview(); drawCropBox(); }).observe(video);
 
   // subtitle list
   $('#cues').addEventListener('input', (e) => {

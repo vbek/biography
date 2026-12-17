@@ -4,6 +4,7 @@
 const FORMATS = [
   { id: 'pdf', label: 'PDF', ext: 'pdf', tag: 'Edited', desc: 'Your edits on the original PDF. Text stays selectable, forms keep working.', opts: ['flatten', 'annots'] },
   { id: 'pdf-image', label: 'Flattened PDF', ext: 'pdf', tag: 'Secure', desc: 'Every page becomes an image. Permanently burns in redactions and shrinks scans.', opts: ['dpi', 'quality', 'annots'] },
+  { id: 'compress', label: 'Compress PDF', ext: 'pdf', tag: 'Smaller file', desc: 'Reduce file size: recompresses and downsizes images, removes unused data and packs objects. Text stays selectable except at Maximum.', opts: ['level', 'annots'] },
   { id: 'split', label: 'Split PDFs', ext: 'zip', tag: 'One per page', desc: 'Each selected page saved as its own PDF, bundled in a .zip.', opts: ['flatten', 'annots'] },
   { id: 'docx', label: 'Word', ext: 'docx', tag: '.docx', desc: 'Editable text with headings, or exact page images inside a Word file.', opts: ['mode', 'dpi', 'annots'] },
   { id: 'png', label: 'PNG', ext: 'png', tag: 'Lossless', desc: 'Crisp page images. Best for text and line art.', opts: ['dpi', 'annots', 'zip'] },
@@ -247,11 +248,157 @@ const Exporter = (() => {
     }
   }
 
+  /* ---------------------------------------------------- compression */
+  const { PDFName, PDFRef, PDFDict, PDFArray, PDFNumber, PDFBool, PDFRawStream, PDFStream, decodePDFRawStream } = PDFLib;
+  const COMPRESS_LEVELS = {
+    light: { images: false },
+    balanced: { images: true, maxPx: 2000, quality: 0.75 },
+    strong: { images: true, maxPx: 1200, quality: 0.55 },
+    max: { raster: true, dpi: 96, quality: 0.5 },
+  };
+  const N = (s) => PDFName.of(s);
+
+  function nameOf(v) { return v instanceof PDFName ? v.decodeText() : null; }
+  function filtersOf(dict, ctx) {
+    const f = ctx.lookup(dict.get(N('Filter')));
+    if (!f) return [];
+    if (f instanceof PDFArray) return f.asArray().map((x) => nameOf(ctx.lookup(x)));
+    return [nameOf(f)];
+  }
+  /** Number of colour components for colour spaces we can safely re-encode, else 0. */
+  function colorComps(dict, ctx) {
+    let cs = ctx.lookup(dict.get(N('ColorSpace')));
+    const n = nameOf(cs);
+    if (n === 'DeviceRGB' || n === 'CalRGB') return 3;
+    if (n === 'DeviceGray' || n === 'CalGray') return 1;
+    if (cs instanceof PDFArray) {
+      const kind = nameOf(ctx.lookup(cs.get(0)));
+      if (kind === 'CalRGB') return 3;
+      if (kind === 'CalGray') return 1;
+      if (kind === 'ICCBased') {
+        const icc = ctx.lookup(cs.get(1));
+        const comps = icc && icc.dict ? ctx.lookup(icc.dict.get(N('N'))) : null;
+        const k = comps instanceof PDFNumber ? comps.asNumber() : 0;
+        return k === 3 || k === 1 ? k : 0;
+      }
+    }
+    return 0;
+  }
+
+  async function decodeImage(stream, dict, ctx, w, h, comps) {
+    const filters = filtersOf(dict, ctx);
+    if (filters.length === 1 && filters[0] === 'DCTDecode') {
+      const bmp = await createImageBitmap(new Blob([stream.getContents()], { type: 'image/jpeg' }));
+      return { src: bmp, w: bmp.width, h: bmp.height };
+    }
+    if (!filters.every((f) => f === 'FlateDecode' || f === 'LZWDecode')) return null;
+    if (dict.get(N('DecodeParms'))) return null;  // predictors not handled
+    const raw = decodePDFRawStream(stream).decode();
+    if (raw.length < w * h * comps) return null;
+    const id = new ImageData(w, h); const px = id.data;
+    for (let i = 0, j = 0; i < w * h; i++, j += comps) {
+      const o = i * 4;
+      if (comps === 3) { px[o] = raw[j]; px[o + 1] = raw[j + 1]; px[o + 2] = raw[j + 2]; }
+      else px[o] = px[o + 1] = px[o + 2] = raw[j];
+      px[o + 3] = 255;
+    }
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    cv.getContext('2d').putImageData(id, 0, 0);
+    return { src: cv, w, h };
+  }
+
+  async function compressImages(doc, { maxPx, quality }, onProgress, warnings) {
+    const ctx = doc.context;
+    const entries = ctx.enumerateIndirectObjects();
+    // Images used as soft masks / stencil masks must keep their exact encoding.
+    const maskRefs = new Set();
+    for (const [, obj] of entries) {
+      if (!(obj instanceof PDFStream)) continue;
+      for (const k of ['SMask', 'Mask']) { const r = obj.dict.get(N(k)); if (r instanceof PDFRef) maskRefs.add(r.tag); }
+    }
+    const imgs = entries.filter(([ref, obj]) => obj instanceof PDFRawStream && !maskRefs.has(ref.tag)
+      && nameOf(obj.dict.get(N('Subtype'))) === 'Image');
+    let done = 0, saved = 0;
+    for (const [ref, stream] of imgs) {
+      done++; onProgress && onProgress(done / imgs.length);
+      const d = stream.dict;
+      try {
+        const im = ctx.lookup(d.get(N('ImageMask')));
+        if (im instanceof PDFBool && im.asBoolean()) continue;
+        if (d.get(N('Mask')) || d.get(N('Decode'))) continue;
+        const bpc = ctx.lookup(d.get(N('BitsPerComponent')));
+        if (!(bpc instanceof PDFNumber) || bpc.asNumber() !== 8) continue;
+        const w = ctx.lookup(d.get(N('Width'))).asNumber(), h = ctx.lookup(d.get(N('Height'))).asNumber();
+        if (w * h < 64 * 64) continue;
+        const comps = colorComps(d, ctx); if (!comps) continue;
+        const dec = await decodeImage(stream, d, ctx, w, h, comps); if (!dec) continue;
+        // Keep dimensions when a soft mask is attached so the mask stays aligned.
+        const k = d.get(N('SMask')) ? 1 : Math.min(1, maxPx / Math.max(dec.w, dec.h));
+        const nw = Math.max(1, Math.round(dec.w * k)), nh = Math.max(1, Math.round(dec.h * k));
+        const cv = document.createElement('canvas'); cv.width = nw; cv.height = nh;
+        const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, nw, nh);
+        g.imageSmoothingQuality = 'high'; g.drawImage(dec.src, 0, 0, nw, nh);
+        if (dec.src.close) dec.src.close();
+        const bytes = await blobBytes(await canvasBlob(cv, 'image/jpeg', quality)); cv.width = cv.height = 0;
+        const before = stream.getContents().length;
+        if (bytes.length >= before * 0.9) continue;   // not worth it
+        const nd = d.clone(ctx);
+        for (const key of ['Filter', 'DecodeParms', 'Length', 'ColorSpace', 'Width', 'Height']) nd.delete(N(key));
+        nd.set(N('Filter'), N('DCTDecode'));
+        nd.set(N('Width'), PDFNumber.of(nw)); nd.set(N('Height'), PDFNumber.of(nh));
+        nd.set(N('ColorSpace'), N('DeviceRGB'));
+        ctx.assign(ref, PDFRawStream.of(nd, bytes));
+        saved += before - bytes.length;
+      } catch (e) { warnings.add('Some images could not be recompressed and were kept as they are.'); }
+    }
+    return saved;
+  }
+
+  /** Remove objects that nothing references any more (deleted pages, old fonts, XMP, thumbnails…). */
+  function pruneDocument(doc) {
+    const ctx = doc.context; const cat = doc.catalog;
+    cat.delete(N('Metadata')); cat.delete(N('PieceInfo'));
+    for (const pg of doc.getPages()) { pg.node.delete(N('Thumb')); pg.node.delete(N('PieceInfo')); }
+    const seen = new Set(); const stack = [];
+    const ti = ctx.trailerInfo; [ti.Root, ti.Info, ti.Encrypt].forEach((r) => r && stack.push(r));
+    while (stack.length) {
+      const v = stack.pop();
+      if (v instanceof PDFRef) {
+        if (seen.has(v.tag)) continue; seen.add(v.tag);
+        const o = ctx.lookup(v); if (o) stack.push(o);
+      } else if (v instanceof PDFDict) { for (const [, x] of v.entries()) stack.push(x); }
+      else if (v instanceof PDFArray) { for (const x of v.asArray()) stack.push(x); }
+      else if (v instanceof PDFStream) stack.push(v.dict);
+    }
+    let removed = 0;
+    for (const [ref] of ctx.enumerateIndirectObjects()) if (!seen.has(ref.tag)) { ctx.delete(ref); removed++; }
+    return removed;
+  }
+
+  async function buildCompressedPdf(pages, o, prog, warnings) {
+    const lv = COMPRESS_LEVELS[o.level] || COMPRESS_LEVELS.balanced;
+    if (lv.raster) {
+      const bytes = await buildImagePdf(pages, { dpi: lv.dpi, quality: lv.quality, annots: o.annots, onProgress: (f) => prog(f * 0.95, 'Rendering pages…') });
+      const d = await PDFDocument.load(bytes); pruneDocument(d);
+      return d.save({ useObjectStreams: true });
+    }
+    const doc = await buildPdf(pages, { flatten: false, annots: o.annots, onProgress: (f) => prog(f * 0.4, 'Building PDF…') }, warnings);
+    await doc.flush();
+    if (lv.images) await compressImages(doc, lv, (f) => prog(0.4 + f * 0.5, 'Compressing images…'), warnings);
+    prog(0.92, 'Removing unused data…');
+    pruneDocument(doc);
+    try { return await doc.save({ useObjectStreams: true }); } catch (e) {
+      warnings.add('Form field appearances could not be regenerated (' + e.message + ').');
+      return doc.save({ useObjectStreams: true, updateFieldAppearances: false });
+    }
+  }
+
   /* ------------------------------------------------------ runner */
   async function run(fmt, pages, o, progress) {
     const warnings = new Set(); const base = baseName(o.name);
     const prog = (f, label) => progress && progress(f, label);
     const files = []; // {name, blob}
+    let sizeInfo = null;
     switch (fmt) {
       case 'pdf': {
         const doc = await buildPdf(pages, { flatten: o.flatten, annots: o.annots, onProgress: (f) => prog(f * 0.95, 'Building PDF…') }, warnings);
@@ -261,6 +408,15 @@ const Exporter = (() => {
       case 'pdf-image': {
         const bytes = await buildImagePdf(pages, { dpi: o.dpi, quality: o.quality, annots: o.annots, onProgress: (f) => prog(f, 'Rendering pages…') });
         files.push({ name: base + '.pdf', blob: new Blob([bytes], { type: 'application/pdf' }) });
+        break;
+      }
+      case 'compress': {
+        const bytes = await buildCompressedPdf(pages, o, prog, warnings);
+        const srcIds = new Set(pages.map((p) => p.src).filter((s) => s != null));
+        const before = pages.length === S.pages.length ? [...srcIds].reduce((t, id) => t + (srcById(id)?.bytes?.length || 0), 0) : 0;
+        files.push({ name: base + '.pdf', blob: new Blob([bytes], { type: 'application/pdf' }) });
+        sizeInfo = { before, after: bytes.length };
+        if (before && bytes.length >= before) warnings.add('This PDF is already well optimized — try a stronger level to shrink it further.');
         break;
       }
       case 'split': {
@@ -363,7 +519,7 @@ const Exporter = (() => {
     } else {
       for (const f of files) { download(f.blob, f.name); if (files.length > 1) await new Promise((r) => setTimeout(r, 250)); }
     }
-    return { warnings: [...warnings], count: files.length };
+    return { warnings: [...warnings], count: files.length, sizeInfo };
   }
 
   return { run, buildPdf };

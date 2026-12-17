@@ -1063,8 +1063,17 @@ function selectFormat(id) {
   });
   $('#rangeSeg').closest('.field').hidden = !!f.noRange;
   $('#formatHint').textContent = f.desc;
+  updateLevelHint();
   const btn = $('#btnDoExport span'); btn.textContent = `Export ${f.label}`;
 }
+const LEVEL_HINTS = {
+  light: 'Lossless clean-up: drops unused objects, metadata and thumbnails. Quality unchanged.',
+  balanced: 'Recompresses images to JPEG and caps them at 2000px. Best size/quality trade-off.',
+  strong: 'Images capped at 1200px with lower JPEG quality. Much smaller, softer photos.',
+  max: 'Every page becomes a 96 dpi image. Smallest file, but text is no longer selectable.',
+};
+function updateLevelHint() { const r = $('input[name=level]:checked'); $('#levelHint').textContent = r ? LEVEL_HINTS[r.value] : ''; }
+const fmtBytes = (n) => n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(1) + ' KB' : (n / 1048576).toFixed(2) + ' MB';
 function rangePages() {
   const r = $('input[name=range]:checked').value;
   if (r === 'current') return [currentPage()].filter(Boolean);
@@ -1076,6 +1085,7 @@ async function openExport(fmt) {
   if (!S.pages.length) { toast('Open a document first.', { type: 'warn' }); return; }
   commitTextEdit(); endEdit();
   const prefs = await store.get('exportPrefs', {});
+  if (prefs.level) { const lr = $(`input[name=level][value="${prefs.level}"]`); if (lr) lr.checked = true; }
   if (prefs.dpi) $('#optDpi').value = prefs.dpi; if (prefs.quality) $('#optQuality').value = prefs.quality;
   $('#oDpi').textContent = $('#optDpi').value + ' dpi'; $('#oQuality').textContent = Math.round($('#optQuality').value * 100) + '%';
   $('#exportName').value = baseName(S.fileName) + (S.dirty ? '-edited' : '');
@@ -1091,16 +1101,20 @@ async function doExport() {
   const o = {
     name: $('#exportName').value || baseName(S.fileName), dpi: +$('#optDpi').value, quality: +$('#optQuality').value,
     flatten: $('#optFlatten').checked, annots: $('#optAnnots').checked, zip: $('#optZip').checked,
-    mode: $('input[name=mode]:checked').value,
+    mode: $('input[name=mode]:checked').value, level: $('input[name=level]:checked').value,
   };
-  store.set('exportPrefs', { fmt: exportFmt, dpi: o.dpi, quality: o.quality });
+  store.set('exportPrefs', { fmt: exportFmt, dpi: o.dpi, quality: o.quality, level: o.level });
   const prog = $('#exportProgress'); prog.hidden = false; const bar = prog.querySelector('i'), lab = prog.querySelector('span');
   const form = $('#exportForm'); form.classList.add('busy');
   try {
     const res = await Exporter.run(exportFmt, pages, o, (frac, label) => { bar.style.width = Math.round(frac * 100) + '%'; lab.textContent = label || ''; });
     $('#exportDlg').close();
     if (exportFmt === 'pdf' || exportFmt === 'project') S.dirty = false;
-    toast(`Exported ${res.count > 1 && !o.zip ? res.count + ' files' : f.label}.`);
+    const si = res.sizeInfo;
+    if (si) toast(si.before && si.after < si.before
+      ? `Compressed ${fmtBytes(si.before)} → ${fmtBytes(si.after)} (−${Math.round((1 - si.after / si.before) * 100)}%).`
+      : `Exported compressed PDF (${fmtBytes(si.after)}).`, { timeout: 6000 });
+    else toast(`Exported ${res.count > 1 && !o.zip ? res.count + ' files' : f.label}.`);
     res.warnings.forEach((w) => toast(w, { type: 'warn', timeout: 8000 }));
   } catch (e) {
     console.error(e); toast('Export failed: ' + e.message, { type: 'error', timeout: 8000 });
@@ -1113,6 +1127,7 @@ function bindExport() {
   $$('input[name=range]').forEach((r) => r.addEventListener('change', () => { $('#rangeCustom').hidden = r.value !== 'custom' || !r.checked; if (r.value === 'custom') $('#rangeCustom').focus(); selectFormat(exportFmt); }));
   $('#rangeCustom').addEventListener('input', () => selectFormat(exportFmt));
   $$('input[name=mode]').forEach((r) => r.addEventListener('change', () => selectFormat(exportFmt)));
+  $$('input[name=level]').forEach((r) => r.addEventListener('change', updateLevelHint));
   $('#exportForm').addEventListener('submit', (e) => {
     if (e.submitter && e.submitter.value === 'cancel') return;
     e.preventDefault(); if (!$('#exportForm').classList.contains('busy')) doExport();
@@ -1231,6 +1246,7 @@ function bindUI() {
   $('#pageInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') e.target.blur(); });
   $('#fileName').addEventListener('change', (e) => setFileName(e.target.value.trim() || 'document.pdf'));
   $('#btnExport').addEventListener('click', () => openExport());
+  $('#btnCompress').addEventListener('click', () => openExport('compress'));
   $('#pgRotL').addEventListener('click', () => rotatePages(-90)); $('#pgRotR').addEventListener('click', () => rotatePages(90));
   $('#pgDup').addEventListener('click', duplicatePages); $('#pgBlank').addEventListener('click', insertBlank); $('#pgDel').addEventListener('click', deletePages);
   $$('.tab').forEach((t) => t.addEventListener('click', () => {

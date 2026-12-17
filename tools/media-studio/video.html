@@ -90,6 +90,7 @@
       <div class="player" id="player" hidden>
         <video id="video" controls playsinline preload="metadata"></video>
         <canvas id="capView" aria-hidden="true"></canvas>
+        <div class="crop-layer" id="cropLayer" hidden><div class="crop" id="cropBox"><i class="h" data-h="nw"></i><i class="h" data-h="n"></i><i class="h" data-h="ne"></i><i class="h" data-h="w"></i><i class="h" data-h="e"></i><i class="h" data-h="sw"></i><i class="h" data-h="s"></i><i class="h" data-h="se"></i><span class="crop-size" id="cropSize"></span></div></div>
         <div class="no-preview" id="noPreview" hidden>
           <svg class="ic"><use href="#i-vid"/></svg>
           <b>No preview for this file in your browser</b>
@@ -144,6 +145,43 @@
         </div>
       </div>
       <div class="estimate" id="estimate"></div>
+    </details>
+
+    <details class="video-only" open>
+      <summary>Crop</summary>
+      <div class="field">
+        <label for="cropAspect">Shape</label>
+        <select id="cropAspect">
+          <option value="none">No crop</option>
+          <option value="free">Free — drag any size</option>
+          <option value="1:1">1:1 · Square</option>
+          <option value="16:9">16:9 · Widescreen</option>
+          <option value="9:16">9:16 · Vertical (Shorts, Reels, TikTok)</option>
+          <option value="4:3">4:3 · Classic</option>
+          <option value="3:4">3:4 · Portrait</option>
+          <option value="4:5">4:5 · Instagram portrait</option>
+          <option value="3:2">3:2 · Photo</option>
+          <option value="21:9">21:9 · Cinema</option>
+          <option value="custom">Custom ratio…</option>
+        </select>
+      </div>
+      <div id="cropFields" hidden>
+        <div class="row" id="rowRatio" hidden>
+          <label class="mini">Ratio W <input type="number" id="crW" min="1" max="100" step="1" value="16" inputmode="numeric"></label>
+          <span class="x">:</span>
+          <label class="mini">H <input type="number" id="crH" min="1" max="100" step="1" value="9" inputmode="numeric"></label>
+        </div>
+        <div class="row">
+          <label class="mini">Left <input type="number" id="cx" min="0" step="2" inputmode="numeric"></label>
+          <label class="mini">Top <input type="number" id="cy" min="0" step="2" inputmode="numeric"></label>
+        </div>
+        <div class="row">
+          <label class="mini">Width <input type="number" id="cwid" min="16" step="2" inputmode="numeric"></label>
+          <label class="mini">Height <input type="number" id="chei" min="16" step="2" inputmode="numeric"></label>
+        </div>
+        <button class="btn block" id="cropReset">Remove crop</button>
+      </div>
+      <p class="note" id="cropNote">Pick a shape, then drag the box on the video (or type exact pixels). The crop is applied when you export.</p>
     </details>
 
     <details class="video-only" open>
