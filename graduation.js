@@ -45,6 +45,7 @@
             tilt: Math.random() * Math.PI * 2,
             vt: 0.05 + Math.random() * 0.1,
             drag: 0.985 + Math.random() * 0.01,
+            g: 0.16,
             life: 0
         };
     }
@@ -65,6 +66,8 @@
         for (let i = 0; i < count; i++) {
             const p = makeParticle(Math.random() * W, -20 - Math.random() * 200, Math.PI / 2, 1 + Math.random() * 2);
             p.vx = (Math.random() - 0.5) * 2;
+            p.g = 0.04 + Math.random() * 0.03;       // floaty: drifts down slowly
+            p.drag = 0.98;
             particles.push(p);
         }
         start();
@@ -81,7 +84,7 @@
             const p = particles[i];
             p.life++;
             p.vx *= p.drag;
-            p.vy = p.vy * p.drag + 0.16;            // gravity
+            p.vy = p.vy * p.drag + p.g;             // gravity
             p.vx += Math.sin(p.tilt) * 0.08;         // flutter
             p.x += p.vx;
             p.y += p.vy;
@@ -118,21 +121,37 @@
         }
     }
 
+    let streamTimer = null;
+    // Keep a steady shower falling for `ms` milliseconds
+    function stream(ms, perTick) {
+        clearInterval(streamTimer);
+        const end = Date.now() + ms;
+        streamTimer = setInterval(() => {
+            if (Date.now() > end) { clearInterval(streamTimer); return; }
+            if (particles.length < 900) rain(perTick);
+        }, 120);
+    }
+
     function celebrate() {
         if (reduceMotion) return;
         setupCanvas();
         const W = window.innerWidth, H = window.innerHeight;
         const scale = W < 640 ? 0.55 : 1;
-        const n = Math.round(110 * scale);
-        const power = W < 640 ? 17 : 24;
+        const n = Math.round(160 * scale);
+        const power = W < 640 ? 18 : 25;
         burst(0, H * 0.85, -Math.PI / 3, n, 0.9, power);              // bottom-left cannon
         burst(W, H * 0.85, -Math.PI * 2 / 3, n, 0.9, power);          // bottom-right cannon
-        setTimeout(() => burst(W / 2, H * 0.35, -Math.PI / 2, Math.round(90 * scale), Math.PI * 1.6, power * 0.6), 450);
-        setTimeout(() => rain(Math.round(90 * scale)), 900);
+        setTimeout(() => burst(W / 2, H * 0.35, -Math.PI / 2, Math.round(130 * scale), Math.PI * 1.6, power * 0.6), 450);
+        setTimeout(() => rain(Math.round(120 * scale)), 800);
+        setTimeout(() => stream(8000, Math.max(3, Math.round(7 * scale))), 1000);
         setTimeout(() => {
-            burst(0, H * 0.6, -Math.PI / 4, Math.round(60 * scale), 0.7, power * 0.9);
-            burst(W, H * 0.6, -Math.PI * 3 / 4, Math.round(60 * scale), 0.7, power * 0.9);
+            burst(0, H * 0.6, -Math.PI / 4, Math.round(90 * scale), 0.7, power * 0.9);
+            burst(W, H * 0.6, -Math.PI * 3 / 4, Math.round(90 * scale), 0.7, power * 0.9);
         }, 1700);
+        setTimeout(() => {
+            burst(0, H * 0.8, -Math.PI / 3.5, Math.round(70 * scale), 0.8, power);
+            burst(W, H * 0.8, -Math.PI * 2.5 / 3.5, Math.round(70 * scale), 0.8, power);
+        }, 4200);
     }
 
     // ---------- Celebration card ----------
