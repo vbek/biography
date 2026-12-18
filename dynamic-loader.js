@@ -117,6 +117,12 @@ window.dynamicContentReady = (async function loadDynamicContent() {
         newsTrack.insertBefore(frag, newsTrack.firstChild);
     }
 
+    // Keep pinned static cards (e.g. graduation) ahead of dynamic news
+    if (newsTrack) {
+        Array.from(newsTrack.querySelectorAll('.news-card[data-pinned]')).reverse()
+            .forEach(c => newsTrack.insertBefore(c, newsTrack.firstChild));
+    }
+
     // Update slide counter total
     const totalSpan = document.querySelector('.total-projects');
     if (totalSpan) {

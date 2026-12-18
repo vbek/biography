@@ -56,6 +56,13 @@
           "image": "https://bibek-koirala.com.np/images/profile.webp",
           "jobTitle": "Computer Vision and Machine Learning Engineer",
           "email": "mailto:bibekkoirala2009@gmail.com",
+          "hasCredential": {
+            "@type": "EducationalOccupationalCredential",
+            "credentialCategory": "degree",
+            "name": "Master of Science in Computer Science",
+            "dateCreated": "2026-12-12",
+            "recognizedBy": { "@type": "CollegeOrUniversity", "name": "Southern Illinois University Carbondale" }
+          },
           "alumniOf": {
             "@type": "CollegeOrUniversity",
             "name": "Southern Illinois University Carbondale",
@@ -157,6 +164,7 @@
     <link rel="preload" as="image" href="images/profile.webp" fetchpriority="high">
 
     <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="graduation.css">
 </head>
 <body>
     <!-- Ambient background layers -->
@@ -215,12 +223,15 @@
         <div class="container">
             <div class="biography-content">
                 <div class="bio-text">
-                    <span class="hero-badge"><span class="pulse-dot"></span> Open to research collaboration</span>
+                    <div class="hero-badges">
+                        <button type="button" class="hero-badge grad-badge" title="Celebrate!"><i class="fas fa-graduation-cap"></i> M.S. CS Graduate · Dec 2026</button>
+                        <span class="hero-badge"><span class="pulse-dot"></span> Open to research collaboration</span>
+                    </div>
                     <h1>Hi, I'm <span class="grad-text">Bibek Koirala</span></h1>
                     <div class="typed-line">
                         <span class="prompt">&gt;_</span> <span id="typed-text"></span><span class="typed-cursor">&nbsp;</span>
                     </div>
-                    <p>Computer vision and machine learning engineer completing an M.S. in Computer Science at Southern Illinois University Carbondale, with my thesis defended in September 2026. I build detection and segmentation systems for real-world images, which now spot <i>E. coli</i> and <i>Salmonella</i> after just 2 hours of incubation, and I've published at IEEE ICMLA, EMNLP and the Journal of Food Protection. I also build free AI tools and games that run entirely on your own device.</p>
+                    <p>Computer vision and machine learning engineer with an M.S. in Computer Science from Southern Illinois University Carbondale, graduated December 2026. I build detection and segmentation systems for real-world images, which now spot <i>E. coli</i> and <i>Salmonella</i> after just 2 hours of incubation, and I've published at IEEE ICMLA, EMNLP and the Journal of Food Protection. I also build free AI tools and games that run entirely on your own device.</p>
                     <div class="hero-actions">
                         <a href="raw/resume.pdf" class="btn btn-primary download-btn" download>
                             <i class="fas fa-download"></i> Download Resume
@@ -260,6 +271,63 @@
         <div class="scroll-hint"><i class="fas fa-chevron-down"></i></div>
     </section>
 
+    <!-- Graduation Section -->
+    <section id="graduation" class="graduation-section">
+        <div class="container">
+            <span class="section-kicker">// milestone unlocked</span>
+            <h2 class="section-title">Graduation Day</h2>
+            <p class="graduation-sub">Officially a <strong>Master of Science in Computer Science</strong> from Southern Illinois University Carbondale. Thank you to my advisor, my lab, my family and everyone who made this possible.</p>
+            <div class="grad-pills">
+                <span class="grad-pill"><i class="fas fa-graduation-cap"></i> M.S. Computer Science</span>
+                <span class="grad-pill"><i class="fas fa-building-columns"></i> SIU Carbondale</span>
+                <span class="grad-pill"><i class="fas fa-calendar-check"></i> December 12, 2026</span>
+                <span class="grad-pill"><i class="fas fa-star"></i> GPA 4.0/4.0</span>
+            </div>
+
+            <div class="grad-gallery grad-row-portrait reveal">
+                <button type="button" class="grad-tile" data-type="video" data-src="images/graduation/graduation-walk.mp4" data-poster="images/graduation/graduation-walk-poster.jpg" data-caption="Crossing the stage">
+                    <video src="images/graduation/graduation-walk.mp4" poster="images/graduation/graduation-walk-poster.jpg" muted loop playsinline preload="none" aria-hidden="true"></video>
+                    <span class="grad-video-badge"><span class="rec"></span> VIDEO</span>
+                    <span class="grad-caption"><i class="fas fa-play"></i> Crossing the stage</span>
+                </button>
+                <button type="button" class="grad-tile" data-focus="top" data-src="images/graduation/portrait-diploma.jpg" data-caption="Diploma in hand">
+                    <img loading="lazy" width="933" height="1400" src="images/graduation/portrait-diploma.jpg" alt="Bibek Koirala in graduation cap and gown holding his SIU diploma">
+                    <span class="grad-caption"><i class="fas fa-award"></i> Diploma in hand</span>
+                </button>
+                <button type="button" class="grad-tile" data-focus="bottom" data-src="images/graduation/ceremony.jpg" data-caption="Commencement ceremony">
+                    <img loading="lazy" width="933" height="1400" src="images/graduation/ceremony.jpg" alt="Bibek smiling and raising his diploma cover during the commencement ceremony">
+                    <span class="grad-caption"><i class="fas fa-champagne-glasses"></i> Commencement ceremony</span>
+                </button>
+            </div>
+
+            <div class="grad-gallery grad-row-landscape reveal">
+                <button type="button" class="grad-tile" data-type="video" data-src="images/graduation/stage-moment.mp4" data-poster="images/graduation/stage-moment-poster.jpg" data-caption="Hooded and happy">
+                    <video src="images/graduation/stage-moment.mp4" poster="images/graduation/stage-moment-poster.jpg" muted loop playsinline preload="none" aria-hidden="true"></video>
+                    <span class="grad-video-badge"><span class="rec"></span> VIDEO</span>
+                    <span class="grad-caption"><i class="fas fa-play"></i> Hooded and happy</span>
+                </button>
+                <div class="grad-quad">
+                    <button type="button" class="grad-tile" data-src="images/graduation/campus-walk.jpg" data-caption="One last walk across campus">
+                        <img loading="lazy" width="1800" height="1200" src="images/graduation/campus-walk.jpg" alt="Bibek in cap and gown on a tree-lined SIU campus path">
+                        <span class="grad-caption">One last walk</span>
+                    </button>
+                    <button type="button" class="grad-tile" data-src="images/graduation/saluki-statue.jpg" data-caption="With the Saluki statues">
+                        <img loading="lazy" width="1800" height="1200" src="images/graduation/saluki-statue.jpg" alt="Bibek sitting beside the Saluki dog statues on campus">
+                        <span class="grad-caption">Saluki forever</span>
+                    </button>
+                    <button type="button" class="grad-tile" data-src="images/graduation/steps.jpg" data-caption="On the campus steps">
+                        <img loading="lazy" width="1800" height="1200" src="images/graduation/steps.jpg" alt="Bibek in graduation gown standing on stone steps in front of arched doors">
+                        <span class="grad-caption">On the steps</span>
+                    </button>
+                    <button type="button" class="grad-tile" data-src="images/graduation/siu-sign.jpg" data-caption="Standing by the SIU sign">
+                        <img loading="lazy" width="1800" height="1200" src="images/graduation/siu-sign.jpg" alt="Bibek in graduation gown next to the large SIU letters on campus">
+                        <span class="grad-caption">SIU pride</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
     <!-- Professional Path Section -->
     <section id="professional-path" class="professional-path-section">
         <div class="container">
@@ -275,7 +343,8 @@
                             <span class="path-period">Aug 2024 — Dec 2026</span>
                         </div>
                         <p class="institution">Southern Illinois University Carbondale · GPA 4.0/4.0</p>
-                        <p class="description">Thesis defended on September 30, 2026: <em>Deep Learning Approaches for Early Detection and Identification of Escherichia coli and Salmonella Typhimurium in Time-Stamped Microscopy Images</em>. Degree expected December 2026.</p>
+                        <p class="description">Thesis defended on September 30, 2026: <em>Deep Learning Approaches for Early Detection and Identification of Escherichia coli and Salmonella Typhimurium in Time-Stamped Microscopy Images</em>. Graduated December 12, 2026.</p>
+                        <div class="pub-links"><a href="#graduation"><i class="fas fa-images"></i> Graduation photos &amp; video</a></div>
                         <div class="pub-links"><a href="raw/Thesis.pptx" download><i class="fas fa-download"></i> Thesis Slides (PPTX, 25 MB)</a></div>
                         <div class="path-tags">
                             <span class="tag">Deep Learning</span>
@@ -718,7 +787,23 @@
                 <div class="news-slider-viewport">
                     <div class="news-slider-track">
 
-                        <!-- Card 1: CARP Forum (newest) -->
+                        <!-- Card 0: Graduation (newest) -->
+                        <div class="news-card bg-news-graduation" data-pinned>
+                            <div class="news-overlay"></div>
+                            <div class="news-content">
+                                <span class="news-tag">Milestone</span>
+                                <span class="news-date"><i class="fas fa-calendar-alt"></i> Dec 2026</span>
+                                <h3>Graduated: M.S. in Computer Science, SIUC</h3>
+                                <p>Walked the stage at Southern Illinois University Carbondale on December 12, 2026, completing my Master's with a 4.0 GPA and a thesis on deep learning for early bacteria detection.</p>
+                                <div class="news-actions">
+                                    <a href="#graduation" class="btn btn-primary btn-sm">
+                                        <i class="fas fa-images"></i> See Photos
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Card 1: CARP Forum -->
                         <div class="news-card bg-news-carp">
                             <div class="news-overlay"></div>
                             <div class="news-content">
@@ -865,6 +950,7 @@
 
     <script src="dynamic-loader.js" defer></script>
     <script src="script.js" defer></script>
+    <script src="graduation.js" defer></script>
     <script src="ask/ask.js" defer></script>
     <script src="track.js" defer></script>
 </body>

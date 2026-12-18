@@ -1,0 +1,342 @@
+/* ============================================
+   GRADUATION — celebration banner, confetti, gallery
+   M.S. Computer Science, SIUC · December 12, 2026
+   ============================================ */
+
+:root {
+    --grad-maroon: #7d1f2e;
+    --grad-orange: #f47c20;
+    --grad-gold: #fbbf24;
+    --grad-celebrate: linear-gradient(120deg, #f47c20, #fbbf24 45%, #f472b6);
+}
+
+/* ---------- Confetti canvas ---------- */
+#confetti-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    z-index: 2100;
+}
+
+/* ---------- Celebration card ---------- */
+.celebrate-card {
+    position: fixed;
+    top: 92px;
+    left: 50%;
+    z-index: 2050;
+    width: min(460px, calc(100vw - 28px));
+    transform: translate(-50%, -30px) scale(0.96);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.5s cubic-bezier(.2, .9, .3, 1.2), transform 0.6s cubic-bezier(.2, .9, .3, 1.2);
+    border-radius: 22px;
+    padding: 1px;
+    background: var(--grad-celebrate);
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.45), 0 0 40px rgba(244, 124, 32, 0.25);
+}
+.celebrate-card.show {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+    pointer-events: auto;
+}
+.celebrate-inner {
+    position: relative;
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+    padding: 20px 22px 18px;
+    border-radius: 21px;
+    background: rgba(10, 13, 24, 0.94);
+    backdrop-filter: blur(14px);
+    overflow: hidden;
+}
+[data-theme="light"] .celebrate-inner { background: rgba(255, 255, 255, 0.96); }
+.celebrate-inner::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 0% 0%, rgba(244, 124, 32, 0.18), transparent 55%),
+                radial-gradient(circle at 100% 100%, rgba(125, 31, 46, 0.28), transparent 60%);
+    pointer-events: none;
+}
+.celebrate-icon {
+    position: relative;
+    flex: 0 0 auto;
+    width: 54px; height: 54px;
+    border-radius: 16px;
+    display: grid;
+    place-items: center;
+    font-size: 1.5rem;
+    color: #fff;
+    background: linear-gradient(135deg, var(--grad-maroon), #b4313f);
+    box-shadow: 0 8px 22px rgba(125, 31, 46, 0.5);
+    animation: cap-toss 2.4s ease-in-out infinite;
+}
+@keyframes cap-toss {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    20% { transform: translateY(-7px) rotate(-10deg); }
+    40% { transform: translateY(0) rotate(4deg); }
+}
+.celebrate-body { position: relative; flex: 1; min-width: 0; }
+.celebrate-kicker {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--grad-orange);
+    margin-bottom: 4px;
+}
+.celebrate-title {
+    font-family: var(--font-display);
+    font-size: 1.45rem;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    margin: 0 0 6px;
+    background: var(--grad-celebrate);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+.celebrate-degree { margin: 0; font-weight: 600; color: var(--text); font-size: 0.95rem; }
+.celebrate-meta { margin: 2px 0 14px; line-height: 1.45; color: var(--text-muted); font-size: 0.85rem; }
+.celebrate-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.celebrate-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 15px;
+    border-radius: 50px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--text);
+    font-family: inherit;
+    transition: var(--transition);
+}
+.celebrate-btn:hover { border-color: var(--grad-orange); color: var(--grad-orange); }
+.celebrate-btn.primary {
+    border-color: transparent;
+    background: linear-gradient(120deg, var(--grad-maroon), #c2410c);
+    color: #fff;
+}
+.celebrate-btn.primary:hover { color: #fff; transform: translateY(-2px); box-shadow: 0 8px 20px rgba(194, 65, 12, 0.4); }
+.celebrate-close {
+    position: absolute;
+    top: 10px; right: 12px;
+    width: 30px; height: 30px;
+    border-radius: 50%;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 1rem;
+    z-index: 1;
+}
+.celebrate-close:hover { background: var(--surface); color: var(--text); }
+.celebrate-timer {
+    position: absolute;
+    left: 0; bottom: 0;
+    height: 3px;
+    width: 100%;
+    transform-origin: left;
+    background: var(--grad-celebrate);
+    opacity: 0.8;
+}
+
+/* ---------- Hero graduate badge ---------- */
+.hero-badges { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 1.4rem; }
+.hero-badges .hero-badge { margin-bottom: 0; }
+.grad-badge {
+    cursor: pointer;
+    color: var(--text);
+    border-color: rgba(244, 124, 32, 0.55);
+    background: linear-gradient(120deg, rgba(125, 31, 46, 0.35), rgba(244, 124, 32, 0.18));
+    font-family: var(--font-mono);
+    transition: var(--transition);
+}
+.grad-badge i { color: var(--grad-orange); }
+.grad-badge:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(244, 124, 32, 0.3); }
+[data-theme="light"] .grad-badge { background: linear-gradient(120deg, rgba(125, 31, 46, 0.10), rgba(244, 124, 32, 0.12)); }
+
+/* ---------- Graduation section ---------- */
+.graduation-section { padding: 100px 0 90px; }
+.graduation-section .section-title { margin-bottom: 0.9rem; }
+.graduation-sub {
+    text-align: center;
+    color: var(--text-muted);
+    margin: 0 auto 2.6rem;
+    max-width: 640px;
+    line-height: 1.6;
+}
+.graduation-sub strong { color: var(--text); }
+.grad-pills { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin: 0 0 2.4rem; }
+.grad-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 14px;
+    border-radius: 50px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    font-size: 0.82rem;
+    color: var(--text-muted);
+}
+.grad-pill i { color: var(--grad-orange); }
+
+.grad-gallery { display: grid; gap: 14px; }
+.grad-row-portrait { grid-template-columns: repeat(3, 1fr); }
+.grad-row-landscape {
+    grid-template-columns: 1.15fr 1fr;
+    margin-top: 14px;
+}
+.grad-quad { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 14px; }
+
+.grad-tile {
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    background: #0b0f1a;
+    cursor: zoom-in;
+    box-shadow: var(--shadow-card);
+    padding: 0;
+    display: block;
+    width: 100%;
+    font: inherit;
+    color: inherit;
+    min-width: 0;
+}
+.grad-gallery > *, .grad-quad > * { min-width: 0; }
+.grad-row-portrait .grad-tile { aspect-ratio: 3 / 4; }
+.grad-row-landscape > .grad-tile { aspect-ratio: 4 / 3; }
+.grad-quad .grad-tile { min-height: 140px; }
+.grad-tile img,
+.grad-tile video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.7s cubic-bezier(.2, .8, .2, 1);
+}
+.grad-tile:hover img,
+.grad-tile:hover video { transform: scale(1.05); }
+.grad-tile[data-focus="top"] img { object-position: 50% 20%; }
+.grad-tile[data-focus="bottom"] img { object-position: 50% 75%; }
+.grad-tile::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.62), transparent 45%);
+    pointer-events: none;
+}
+.grad-caption {
+    position: absolute;
+    left: 14px; right: 14px; bottom: 12px;
+    z-index: 1;
+    color: #fff;
+    font-size: 0.88rem;
+    font-weight: 600;
+    text-align: left;
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.grad-caption i { color: var(--grad-gold); font-size: 0.8rem; }
+.grad-video-badge {
+    position: absolute;
+    top: 12px; left: 12px;
+    z-index: 1;
+    padding: 4px 10px;
+    border-radius: 50px;
+    background: rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(6px);
+    color: #fff;
+    font-size: 0.72rem;
+    font-family: var(--font-mono);
+    letter-spacing: 0.06em;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.grad-video-badge .rec {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: #ef4444;
+    animation: pulse-dot 2s infinite;
+}
+
+/* ---------- Lightbox ---------- */
+.grad-lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 2200;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(3, 5, 10, 0.92);
+    backdrop-filter: blur(6px);
+    padding: 56px 64px;
+}
+.grad-lightbox.open { display: flex; animation: lb-in 0.25s ease; }
+@keyframes lb-in { from { opacity: 0; } to { opacity: 1; } }
+.grad-lightbox figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 12px; max-width: 100%; max-height: 100%; }
+.grad-lightbox img,
+.grad-lightbox video {
+    max-width: min(1400px, 100%);
+    max-height: calc(100vh - 150px);
+    border-radius: 12px;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+    background: #000;
+}
+.grad-lightbox figcaption { color: #e5e7eb; font-size: 0.95rem; text-align: center; }
+.lb-btn {
+    position: absolute;
+    width: 46px; height: 46px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
+    font-size: 1.1rem;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    transition: var(--transition);
+}
+.lb-btn:hover { background: rgba(244, 124, 32, 0.35); border-color: var(--grad-orange); }
+.lb-close { top: 18px; right: 18px; }
+.lb-prev { left: 14px; top: 50%; transform: translateY(-50%); }
+.lb-next { right: 14px; top: 50%; transform: translateY(-50%); }
+
+/* News card background */
+.bg-news-graduation { background-image: url('images/graduation/steps.jpg'), linear-gradient(135deg, #7d1f2e, #c2410c); }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 968px) {
+    .grad-row-landscape { grid-template-columns: 1fr; }
+    .grad-quad .grad-tile { aspect-ratio: 3 / 2; min-height: 0; }
+}
+@media (max-width: 640px) {
+    .graduation-section { padding: 70px 0 60px; }
+    .grad-row-portrait { grid-template-columns: 1fr 1fr; }
+    .grad-row-portrait .grad-tile:first-child { grid-column: 1 / -1; aspect-ratio: 4 / 5; }
+    .grad-quad { grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grad-gallery, .grad-row-landscape { gap: 10px; }
+    .grad-caption { font-size: 0.78rem; left: 10px; bottom: 9px; }
+    .celebrate-card { top: 78px; }
+    .celebrate-inner { padding: 16px 16px 15px; gap: 12px; }
+    .celebrate-icon { width: 44px; height: 44px; font-size: 1.2rem; border-radius: 13px; }
+    .celebrate-title { font-size: 1.22rem; }
+    .grad-lightbox { padding: 60px 10px; }
+    .lb-prev, .lb-next { top: auto; bottom: 14px; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .celebrate-icon { animation: none; }
+    .grad-tile:hover img, .grad-tile:hover video { transform: none; }
+}
