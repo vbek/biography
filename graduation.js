@@ -8,6 +8,70 @@
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const SEEN_KEY = 'grad2026-celebrated';
 
+    // ---------- Sound: crowd cheer + background clapping (muted by default) ----------
+    // Both clips are cut from "Fireworks, End of Act Applause" by stephan
+    // (public domain, Wikimedia Commons):
+    //   crowd-cheer.m4a  the cheering, with the clapping softened
+    //   clapping.m4a     the clapping, played quietly underneath
+    // Visitors turn sound on with the speaker button; the choice is remembered.
+    //
+    // To drop the clapping, remove its line from SOUND_LAYERS (or set volume: 0).
+    const SOUND_KEY = 'grad-sound';
+    const SOUND_LAYERS = [
+        { src: 'images/graduation/crowd-cheer.m4a', volume: 0.8 },
+        { src: 'images/graduation/clapping.m4a',    volume: 0.4 }
+    ];
+    let soundOn = false;
+    try { soundOn = localStorage.getItem(SOUND_KEY) === 'on'; } catch (_) {}
+    let audios = null;
+    let audioBlocked = false;
+
+    function playCelebrationSound() {
+        if (!soundOn) return;
+        if (!audios) {
+            audios = SOUND_LAYERS.filter(l => l.volume > 0).map(l => {
+                const a = new Audio(l.src);
+                a.volume = l.volume;
+                return a;
+            });
+        }
+        audioBlocked = false;
+        audios.forEach(a => {
+            a.currentTime = 0;
+            const p = a.play();
+            // Browsers block sound until the visitor interacts: show the button as muted then
+            if (p && p.catch) p.catch(() => { audioBlocked = true; updateSoundBtn(); });
+        });
+    }
+
+    function updateSoundBtn() {
+        const btn = card && card.querySelector('.celebrate-sound');
+        if (!btn) return;
+        const on = soundOn && !audioBlocked;
+        btn.innerHTML = on ? '<i class="fas fa-volume-high"></i>' : '<i class="fas fa-volume-xmark"></i><span>Sound</span>';
+        btn.classList.toggle('muted', !on);
+        btn.setAttribute('aria-label', on ? 'Mute cheering' : 'Play cheering');
+        btn.title = on ? 'Mute' : 'Play cheers';
+    }
+
+    function setSound(on) {
+        soundOn = on;
+        try { localStorage.setItem(SOUND_KEY, on ? 'on' : 'off'); } catch (_) {}
+    }
+
+    function toggleSound() {
+        if (soundOn && !audioBlocked) {
+            setSound(false);
+            if (audios) audios.forEach(a => a.pause());
+            updateSoundBtn();
+        } else {
+            setSound(true);
+            audioBlocked = false;
+            updateSoundBtn();
+            celebrate();                     // cheer with a fresh round of confetti
+        }
+    }
+
     // ---------- Confetti ----------
     const COLORS = ['#7d1f2e', '#b4313f', '#f47c20', '#fbbf24', '#ffffff', '#22d3ee', '#818cf8', '#f472b6'];
     let canvas, ctx, particles = [], rafId = null, dpr = 1;
@@ -133,6 +197,7 @@
     }
 
     function celebrate() {
+        playCelebrationSound();
         if (reduceMotion) return;
         setupCanvas();
         const W = window.innerWidth, H = window.innerHeight;
@@ -176,6 +241,7 @@
                         <button type="button" class="celebrate-btn again"><i class="fas fa-wand-magic-sparkles"></i> Celebrate again</button>
                     </div>
                 </div>
+                <button type="button" class="celebrate-sound muted" aria-label="Play cheering" title="Play cheers"><i class="fas fa-volume-xmark"></i><span>Sound</span></button>
                 <button type="button" class="celebrate-close" aria-label="Dismiss"><i class="fas fa-xmark"></i></button>
                 <div class="celebrate-timer"></div>
             </div>`;
@@ -183,7 +249,8 @@
 
         card.querySelector('.celebrate-close').addEventListener('click', () => hideCard(card));
         card.querySelector('.celebrate-btn.primary').addEventListener('click', () => hideCard(card));
-        card.querySelector('.again').addEventListener('click', () => { celebrate(); armTimer(card); });
+        card.querySelector('.again').addEventListener('click', () => { audioBlocked = false; celebrate(); updateSoundBtn(); armTimer(card); });
+        card.querySelector('.celebrate-sound').addEventListener('click', () => { toggleSound(); armTimer(card); });
         card.addEventListener('mouseenter', () => pauseTimer());
         card.addEventListener('mouseleave', () => armTimer(card));
         return card;
@@ -208,11 +275,13 @@
     }
 
     let card = null;
-    function showCelebration() {
+    function showCelebration(fromClick) {
         if (!card) card = buildCard();
         requestAnimationFrame(() => card.classList.add('show'));
         armTimer(card);
+        if (fromClick === true) audioBlocked = false;
         celebrate();
+        updateSoundBtn();
     }
 
     // ---------- Gallery + lightbox ----------
@@ -309,7 +378,7 @@
         initGallery();
 
         const badge = document.querySelector('.grad-badge');
-        if (badge) badge.addEventListener('click', showCelebration);
+        if (badge) badge.addEventListener('click', () => showCelebration(true));
 
         // Celebrate once per browser session, shortly after the page settles
         let seen = false;
