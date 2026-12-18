@@ -72,6 +72,171 @@
         }
     }
 
+    // ---------- Graduation caps tossed in the air (3D) ----------
+    // A small 3D mortarboard model, rotated in 3D, shaded and drawn with perspective.
+    // To remove the caps, set CAP_TOSS to false.
+    const CAP_TOSS = true;
+
+    // Model (units: board is 1 x 1). y is up, z points at the viewer.
+    const CAP_MODEL = (() => {
+        const faces = [];
+        const h = 0.5, t = 0.035;                       // board half-width, half-thickness
+        const B = (x, y, z) => [x, y, z];
+        // board: top, bottom and four edges
+        faces.push({ pts: [B(-h, t, -h), B(h, t, -h), B(h, t, h), B(-h, t, h)], color: [150, 36, 54], part: 'top', board: true });
+        faces.push({ pts: [B(-h, -t, h), B(h, -t, h), B(h, -t, -h), B(-h, -t, -h)], color: [110, 24, 38], board: true });
+        faces.push({ pts: [B(-h, -t, h), B(-h, t, h), B(h, t, h), B(h, -t, h)], color: [120, 28, 42], board: true });
+        faces.push({ pts: [B(h, -t, -h), B(h, t, -h), B(-h, t, -h), B(-h, -t, -h)], color: [120, 28, 42], board: true });
+        faces.push({ pts: [B(h, -t, h), B(h, t, h), B(h, t, -h), B(h, -t, -h)], color: [120, 28, 42], board: true });
+        faces.push({ pts: [B(-h, -t, -h), B(-h, t, -h), B(-h, t, h), B(-h, -t, h)], color: [120, 28, 42], board: true });
+        // skull cap: a slightly flared band under the board, plus its dark opening
+        const seg = 16, r1 = 0.3, r2 = 0.33, y1 = -t, y2 = -0.36;
+        const ring = (r, y) => Array.from({ length: seg }, (_, i) => {
+            const a = (i / seg) * Math.PI * 2;
+            return B(Math.cos(a) * r, y, Math.sin(a) * r);
+        });
+        const top = ring(r1, y1), bot = ring(r2, y2);
+        for (let i = 0; i < seg; i++) {
+            const j = (i + 1) % seg;
+            faces.push({ pts: [top[i], top[j], bot[j], bot[i]], color: [92, 18, 32], axis: true });
+        }
+        faces.push({ pts: bot.slice(), color: [28, 6, 12], dark: true });   // inside of the cap
+        // wind every face so its normal points outward (used to hide back faces)
+        faces.forEach(f => {
+            const c = [0, 1, 2].map(k => f.pts.reduce((s, q) => s + q[k], 0) / f.pts.length);
+            const ref = f.axis ? [0, c[1], 0] : [0, 0, 0];
+            const a = f.pts[0], b = f.pts[1], d = f.pts[2];
+            const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [d[0] - a[0], d[1] - a[1], d[2] - a[2]];
+            const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+            if (n[0] * (c[0] - ref[0]) + n[1] * (c[1] - ref[1]) + n[2] * (c[2] - ref[2]) < 0) f.pts.reverse();
+        });
+        return faces;
+    })();
+    const LIGHT = (() => { const v = [-0.45, 0.75, 0.55], m = Math.hypot(...v); return v.map(c => c / m); })();
+
+    function rotMatrix(ax, ay, az) {
+        const [ca, sa, cb, sb, cc, sc] = [Math.cos(ax), Math.sin(ax), Math.cos(ay), Math.sin(ay), Math.cos(az), Math.sin(az)];
+        // R = Rz * Ry * Rx
+        return [
+            [cc * cb, cc * sb * sa - sc * ca, cc * sb * ca + sc * sa],
+            [sc * cb, sc * sb * sa + cc * ca, sc * sb * ca - cc * sa],
+            [-sb,     cb * sa,                cb * ca]
+        ];
+    }
+    const mul = (R, v) => [
+        R[0][0] * v[0] + R[0][1] * v[1] + R[0][2] * v[2],
+        R[1][0] * v[0] + R[1][1] * v[1] + R[1][2] * v[2],
+        R[2][0] * v[0] + R[2][1] * v[1] + R[2][2] * v[2]
+    ];
+    const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+    const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+
+    function tossCaps(count) {
+        if (!CAP_TOSS) return;
+        const W = window.innerWidth, H = window.innerHeight;
+        const small = W < 640;
+        const spin = () => (Math.random() < 0.5 ? -1 : 1);
+        for (let i = 0; i < count; i++) {
+            setTimeout(() => {
+                const size = small ? 40 + Math.random() * 10 : 56 + Math.random() * 16;
+                const x = W * (0.12 + Math.random() * 0.76);
+                // launch speed so the cap peaks roughly in the top third of the screen
+                const v = Math.sqrt(2 * 0.16 * H * (0.55 + Math.random() * 0.2)) * 1.2;
+                particles.push({
+                    shape: 'cap', cap: true, size,
+                    x, y: H + 20,
+                    vx: (W / 2 - x) * 0.004 + (Math.random() - 0.5) * 3,
+                    vy: -v,
+                    g: 0.16, drag: 0.996,
+                    rot: 0, vr: 0,
+                    // 3D orientation and tumble speeds (radians per frame)
+                    ax: 0.35 + Math.random() * 0.5, ay: Math.random() * Math.PI * 2, az: (Math.random() - 0.5) * 0.5,
+                    vax: spin() * (0.03 + Math.random() * 0.05),
+                    vay: spin() * (0.02 + Math.random() * 0.04),
+                    vaz: spin() * (0.005 + Math.random() * 0.015),
+                    tilt: Math.random() * Math.PI * 2,
+                    vt: 0.08 + Math.random() * 0.04,
+                    life: 0
+                });
+                start();
+            }, i * 140 + Math.random() * 120);
+        }
+    }
+
+    function drawCap(p) {
+        p.ax += p.vax; p.ay += p.vay; p.az += p.vaz;
+        const K = p.size * 0.9, D = 4;                      // scale, camera distance
+        const R = rotMatrix(p.ax, p.ay, p.az);
+        const proj = v => { const f = D / (D - v[2]); return [v[0] * f * K, -v[1] * f * K]; };
+
+        const drawn = [];
+        for (const face of CAP_MODEL) {
+            const w = face.pts.map(pt => mul(R, pt));
+            const n = cross(sub(w[1], w[0]), sub(w[2], w[0]));
+            const len = Math.hypot(n[0], n[1], n[2]) || 1;
+            const nz = n[2] / len;
+            if (nz <= 0) continue;                         // back face: hidden
+            const lambert = Math.max(0, (n[0] * LIGHT[0] + n[1] * LIGHT[1] + n[2] * LIGHT[2]) / len);
+            const k = face.dark ? 1 : 0.42 + 0.75 * lambert;
+            const c = face.color.map(ch => Math.min(255, Math.round(ch * k)));
+            const z = w.reduce((s, q) => s + q[2], 0) / w.length;
+            drawn.push({ z, pts: w.map(proj), fill: `rgb(${c[0]},${c[1]},${c[2]})`, top: face.part === 'top', board: !!face.board });
+        }
+        // Seen from above, the board hides the skull cap: draw the skull first.
+        // Seen from below, the skull cap is in front: draw the board first.
+        const topVisible = mul(R, [0, 1, 0])[2] > 0;
+        drawn.sort((a, b) => (a.board === b.board ? a.z - b.z : (a.board === topVisible ? 1 : -1)));
+
+        // tassel: button at the board's centre, cord to a corner, then hanging down
+        const tTop = mul(R, [0, 0.05, 0]), corner = mul(R, [0.5, 0.04, 0.5]);
+        const tasselFront = corner[2] > -0.05;
+        const drawTassel = () => {
+            const b = proj(tTop), c = proj(corner);
+            const swing = Math.sin(p.tilt) * K * 0.12;
+            const endX = c[0] + swing, endY = c[1] + K * 0.42;
+            ctx.strokeStyle = '#fbbf24';
+            ctx.lineWidth = Math.max(1.4, K * 0.035);
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            if (topVisible) { ctx.moveTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); }
+            else ctx.moveTo(c[0], c[1]);                   // cord runs over the hidden top
+            ctx.quadraticCurveTo(c[0] + swing * 0.3, c[1] + K * 0.2, endX, endY);
+            ctx.stroke();
+            ctx.fillStyle = '#f59e0b';
+            ctx.beginPath();
+            ctx.moveTo(endX - K * 0.035, endY);
+            ctx.lineTo(endX + K * 0.035, endY);
+            ctx.lineTo(endX + K * 0.06, endY + K * 0.16);
+            ctx.lineTo(endX - K * 0.06, endY + K * 0.16);
+            ctx.closePath();
+            ctx.fill();
+        };
+
+        if (!tasselFront) drawTassel();
+        ctx.lineJoin = 'round';
+        for (const d of drawn) {
+            ctx.fillStyle = d.fill;
+            ctx.beginPath();
+            d.pts.forEach((q, i) => (i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])));
+            ctx.closePath();
+            ctx.fill();
+            // a faint edge keeps the cap readable on the dark theme
+            // board edges get a faint highlight (readable on the dark theme); skull seams are hidden
+            ctx.strokeStyle = d.board ? (d.top ? 'rgba(255, 220, 220, 0.35)' : 'rgba(255, 255, 255, 0.12)') : d.fill;
+            ctx.lineWidth = d.board ? 0.8 : 1;
+            ctx.stroke();
+        }
+        // gold button on top, if the top faces us
+        if (topVisible) {
+            const b = proj(tTop);
+            ctx.fillStyle = '#fbbf24';
+            ctx.beginPath();
+            ctx.arc(b[0], b[1], Math.max(1.5, K * 0.045), 0, Math.PI * 2);
+            ctx.fill();
+        }
+        if (tasselFront) drawTassel();
+    }
+
     // ---------- Confetti ----------
     const COLORS = ['#7d1f2e', '#b4313f', '#f47c20', '#fbbf24', '#ffffff', '#22d3ee', '#818cf8', '#f472b6'];
     let canvas, ctx, particles = [], rafId = null, dpr = 1;
@@ -149,19 +314,22 @@
             p.life++;
             p.vx *= p.drag;
             p.vy = p.vy * p.drag + p.g;             // gravity
-            p.vx += Math.sin(p.tilt) * 0.08;         // flutter
+            if (!p.cap) p.vx += Math.sin(p.tilt) * 0.08;   // flutter
             p.x += p.vx;
             p.y += p.vy;
             p.rot += p.vr;
             p.tilt += p.vt;
-            if (p.y > H + 40 || p.x < -60 || p.x > W + 60) { particles.splice(i, 1); continue; }
+            const m = p.size ? p.size + 20 : 60;
+            if (p.y > H + m || p.x < -m || p.x > W + m) { particles.splice(i, 1); continue; }
 
             const flip = Math.cos(p.tilt);           // 3D-ish spin
             ctx.save();
             ctx.translate(p.x, p.y);
             ctx.rotate(p.rot);
             ctx.fillStyle = p.color;
-            if (p.shape === 'rect') {
+            if (p.shape === 'cap') {
+                drawCap(p);
+            } else if (p.shape === 'rect') {
                 ctx.fillRect(-p.w / 2, -p.h / 2 * flip, p.w, p.h * flip);
             } else if (p.shape === 'circle') {
                 ctx.beginPath();
@@ -207,6 +375,7 @@
         burst(0, H * 0.85, -Math.PI / 3, n, 0.9, power);              // bottom-left cannon
         burst(W, H * 0.85, -Math.PI * 2 / 3, n, 0.9, power);          // bottom-right cannon
         setTimeout(() => burst(W / 2, H * 0.35, -Math.PI / 2, Math.round(130 * scale), Math.PI * 1.6, power * 0.6), 450);
+        setTimeout(() => tossCaps(W < 640 ? 4 : 7), 250);
         setTimeout(() => rain(Math.round(120 * scale)), 800);
         setTimeout(() => stream(8000, Math.max(3, Math.round(7 * scale))), 1000);
         setTimeout(() => {
@@ -216,6 +385,7 @@
         setTimeout(() => {
             burst(0, H * 0.8, -Math.PI / 3.5, Math.round(70 * scale), 0.8, power);
             burst(W, H * 0.8, -Math.PI * 2.5 / 3.5, Math.round(70 * scale), 0.8, power);
+            tossCaps(W < 640 ? 3 : 4);
         }, 4200);
     }
 
