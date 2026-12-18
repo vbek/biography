@@ -76,19 +76,23 @@
     // A small 3D mortarboard model, rotated in 3D, shaded and drawn with perspective.
     // To remove the caps, set CAP_TOSS to false.
     const CAP_TOSS = true;
+    const CAP_GRAVITY = 0.09;            // lower = slower, floatier flight (confetti uses 0.16)
+    const SALUKI_SRC = 'images/graduation/saluki-white.png';
+    let saluki = null;                   // white Saluki logo, loaded on first toss
 
+    // Colours: official SIU Maroon, Pantone 209 / #6C0633 (rgb 108, 6, 51), with white lettering.
     // Model (units: board is 1 x 1). y is up, z points at the viewer.
     const CAP_MODEL = (() => {
         const faces = [];
         const h = 0.5, t = 0.035;                       // board half-width, half-thickness
         const B = (x, y, z) => [x, y, z];
         // board: top, bottom and four edges
-        faces.push({ pts: [B(-h, t, -h), B(h, t, -h), B(h, t, h), B(-h, t, h)], color: [150, 36, 54], part: 'top', board: true });
-        faces.push({ pts: [B(-h, -t, h), B(h, -t, h), B(h, -t, -h), B(-h, -t, -h)], color: [110, 24, 38], board: true });
-        faces.push({ pts: [B(-h, -t, h), B(-h, t, h), B(h, t, h), B(h, -t, h)], color: [120, 28, 42], board: true });
-        faces.push({ pts: [B(h, -t, -h), B(h, t, -h), B(-h, t, -h), B(-h, -t, -h)], color: [120, 28, 42], board: true });
-        faces.push({ pts: [B(h, -t, h), B(h, t, h), B(h, t, -h), B(h, -t, -h)], color: [120, 28, 42], board: true });
-        faces.push({ pts: [B(-h, -t, -h), B(-h, t, -h), B(-h, t, h), B(-h, -t, h)], color: [120, 28, 42], board: true });
+        faces.push({ pts: [B(-h, t, -h), B(h, t, -h), B(h, t, h), B(-h, t, h)], color: [108, 6, 51], part: 'top', board: true });
+        faces.push({ pts: [B(-h, -t, h), B(h, -t, h), B(h, -t, -h), B(-h, -t, -h)], color: [80, 4, 38], board: true });
+        faces.push({ pts: [B(-h, -t, h), B(-h, t, h), B(h, t, h), B(h, -t, h)], color: [92, 5, 43], board: true });
+        faces.push({ pts: [B(h, -t, -h), B(h, t, -h), B(-h, t, -h), B(-h, -t, -h)], color: [92, 5, 43], board: true });
+        faces.push({ pts: [B(h, -t, h), B(h, t, h), B(h, t, -h), B(h, -t, -h)], color: [92, 5, 43], board: true });
+        faces.push({ pts: [B(-h, -t, -h), B(-h, t, -h), B(-h, t, h), B(-h, -t, h)], color: [92, 5, 43], board: true });
         // skull cap: a slightly flared band under the board, plus its dark opening
         const seg = 16, r1 = 0.3, r2 = 0.33, y1 = -t, y2 = -0.36;
         const ring = (r, y) => Array.from({ length: seg }, (_, i) => {
@@ -98,9 +102,9 @@
         const top = ring(r1, y1), bot = ring(r2, y2);
         for (let i = 0; i < seg; i++) {
             const j = (i + 1) % seg;
-            faces.push({ pts: [top[i], top[j], bot[j], bot[i]], color: [92, 18, 32], axis: true });
+            faces.push({ pts: [top[i], top[j], bot[j], bot[i]], color: [84, 5, 40], axis: true });
         }
-        faces.push({ pts: bot.slice(), color: [28, 6, 12], dark: true });   // inside of the cap
+        faces.push({ pts: bot.slice(), color: [26, 2, 12], dark: true });   // inside of the cap
         // wind every face so its normal points outward (used to hide back faces)
         faces.forEach(f => {
             const c = [0, 1, 2].map(k => f.pts.reduce((s, q) => s + q[k], 0) / f.pts.length);
@@ -133,6 +137,7 @@
 
     function tossCaps(count) {
         if (!CAP_TOSS) return;
+        if (!saluki) { saluki = new Image(); saluki.src = SALUKI_SRC; }
         const W = window.innerWidth, H = window.innerHeight;
         const small = W < 640;
         const spin = () => (Math.random() < 0.5 ? -1 : 1);
@@ -141,21 +146,21 @@
                 const size = small ? 40 + Math.random() * 10 : 56 + Math.random() * 16;
                 const x = W * (0.12 + Math.random() * 0.76);
                 // launch speed so the cap peaks roughly in the top third of the screen
-                const v = Math.sqrt(2 * 0.16 * H * (0.55 + Math.random() * 0.2)) * 1.2;
+                const v = Math.sqrt(2 * CAP_GRAVITY * H * (0.55 + Math.random() * 0.2)) * 1.25;
                 particles.push({
                     shape: 'cap', cap: true, size,
                     x, y: H + 20,
                     vx: (W / 2 - x) * 0.004 + (Math.random() - 0.5) * 3,
                     vy: -v,
-                    g: 0.16, drag: 0.996,
+                    g: CAP_GRAVITY, drag: 0.996,
                     rot: 0, vr: 0,
                     // 3D orientation and tumble speeds (radians per frame)
                     ax: 0.35 + Math.random() * 0.5, ay: Math.random() * Math.PI * 2, az: (Math.random() - 0.5) * 0.5,
-                    vax: spin() * (0.03 + Math.random() * 0.05),
-                    vay: spin() * (0.02 + Math.random() * 0.04),
-                    vaz: spin() * (0.005 + Math.random() * 0.015),
+                    vax: spin() * (0.016 + Math.random() * 0.024),
+                    vay: spin() * (0.012 + Math.random() * 0.018),
+                    vaz: spin() * (0.003 + Math.random() * 0.007),
                     tilt: Math.random() * Math.PI * 2,
-                    vt: 0.08 + Math.random() * 0.04,
+                    vt: 0.05 + Math.random() * 0.025,
                     life: 0
                 });
                 start();
@@ -163,8 +168,8 @@
         }
     }
 
-    function drawCap(p) {
-        p.ax += p.vax; p.ay += p.vay; p.az += p.vaz;
+    function drawCap(p, dt) {
+        p.ax += p.vax * dt; p.ay += p.vay * dt; p.az += p.vaz * dt;
         const K = p.size * 0.9, D = 4;                      // scale, camera distance
         const R = rotMatrix(p.ax, p.ay, p.az);
         const proj = v => { const f = D / (D - v[2]); return [v[0] * f * K, -v[1] * f * K]; };
@@ -188,7 +193,7 @@
         drawn.sort((a, b) => (a.board === b.board ? a.z - b.z : (a.board === topVisible ? 1 : -1)));
 
         // tassel: button at the board's centre, cord to a corner, then hanging down
-        const tTop = mul(R, [0, 0.05, 0]), corner = mul(R, [0.5, 0.04, 0.5]);
+        const tTop = mul(R, [0, 0.05, 0]), corner = mul(R, [0.5, 0.04, 0]);
         const tasselFront = corner[2] > -0.05;
         const drawTassel = () => {
             const b = proj(tTop), c = proj(corner);
@@ -222,9 +227,33 @@
             ctx.fill();
             // a faint edge keeps the cap readable on the dark theme
             // board edges get a faint highlight (readable on the dark theme); skull seams are hidden
-            ctx.strokeStyle = d.board ? (d.top ? 'rgba(255, 220, 220, 0.35)' : 'rgba(255, 255, 255, 0.12)') : d.fill;
+            ctx.strokeStyle = d.board ? (d.top ? 'rgba(255, 210, 225, 0.35)' : 'rgba(255, 255, 255, 0.12)') : d.fill;
             ctx.lineWidth = d.board ? 0.8 : 1;
             ctx.stroke();
+        }
+        // Saluki logo on the board's back half, following its 3D angle
+        if (topVisible && saluki && saluki.complete && saluki.naturalWidth) {
+            const o = proj(mul(R, [0, 0.036, -0.235]));
+            const ex = proj(mul(R, [1, 0.036, -0.235])), ez = proj(mul(R, [0, 0.036, 0.765]));
+            const lw = 0.5, lh = lw * saluki.naturalHeight / saluki.naturalWidth;
+            ctx.save();
+            ctx.transform(ex[0] - o[0], ex[1] - o[1], ez[0] - o[0], ez[1] - o[1], o[0], o[1]);
+            ctx.drawImage(saluki, -lw / 2, -lh / 2, lw, lh);
+            ctx.restore();
+        }
+        // "SIU" in white on the board's front half
+        if (topVisible) {
+            const o = proj(mul(R, [0, 0.036, 0.22]));
+            const ex = proj(mul(R, [1, 0.036, 0.22])), ez = proj(mul(R, [0, 0.036, 1.22]));
+            ctx.save();
+            ctx.transform(ex[0] - o[0], ex[1] - o[1], ez[0] - o[0], ez[1] - o[1], o[0], o[1]);
+            ctx.fillStyle = '#ffffff';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.scale(0.01, 0.01);                          // draw at 30px, then scale into board units
+            ctx.font = '700 30px Georgia, "Times New Roman", serif';
+            ctx.fillText('SIU', 0, 2);
+            ctx.restore();
         }
         // gold button on top, if the top faces us
         if (topVisible) {
@@ -302,23 +331,29 @@
         start();
     }
 
+    let lastT = 0;
     function start() {
-        if (!rafId) rafId = requestAnimationFrame(tick);
+        if (!rafId) { lastT = 0; rafId = requestAnimationFrame(tick); }
     }
 
-    function tick() {
+    // Motion is scaled by elapsed time (dt = 1 at 60 fps), so it runs at the
+    // same speed on 60 Hz, 120 Hz and 144 Hz screens.
+    function tick(now) {
+        const dt = lastT ? Math.min(3, (now - lastT) / 16.667) : 1;
+        lastT = now;
         const W = window.innerWidth, H = window.innerHeight;
         ctx.clearRect(0, 0, W, H);
         for (let i = particles.length - 1; i >= 0; i--) {
             const p = particles[i];
             p.life++;
-            p.vx *= p.drag;
-            p.vy = p.vy * p.drag + p.g;             // gravity
-            if (!p.cap) p.vx += Math.sin(p.tilt) * 0.08;   // flutter
-            p.x += p.vx;
-            p.y += p.vy;
-            p.rot += p.vr;
-            p.tilt += p.vt;
+            const drag = Math.pow(p.drag, dt);
+            p.vx *= drag;
+            p.vy = p.vy * drag + p.g * dt;          // gravity
+            if (!p.cap) p.vx += Math.sin(p.tilt) * 0.08 * dt;   // flutter
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            p.rot += p.vr * dt;
+            p.tilt += p.vt * dt;
             const m = p.size ? p.size + 20 : 60;
             if (p.y > H + m || p.x < -m || p.x > W + m) { particles.splice(i, 1); continue; }
 
@@ -328,7 +363,7 @@
             ctx.rotate(p.rot);
             ctx.fillStyle = p.color;
             if (p.shape === 'cap') {
-                drawCap(p);
+                drawCap(p, dt);
             } else if (p.shape === 'rect') {
                 ctx.fillRect(-p.w / 2, -p.h / 2 * flip, p.w, p.h * flip);
             } else if (p.shape === 'circle') {
