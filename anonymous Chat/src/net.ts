@@ -299,8 +299,10 @@ const deliver = async (convId: string, msg: Message, userId: string) => {
 const deliverPending = async (conv: Conversation, userId: string) => {
   for (const msg of [...(state.msgs.get(conv.id) ?? [])]) {
     if (msg.from !== 'me' || msg.event || msg.delivered.includes(userId)) continue
-    if (!msg.to.length) {
-      // Written before anyone had joined: it belongs to the first who does.
+    // Written before anyone had joined, or for a device that never came back: a
+    // reinstall or another browser has a new id, but is the same one other person.
+    const moved = conv.kind === 'direct' && !msg.delivered.length && !msg.to.includes(userId)
+    if (!msg.to.length || moved) {
       msg.to = [userId]
       void db.putMsg(msg)
     }
