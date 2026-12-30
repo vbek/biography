@@ -45,12 +45,15 @@ const Tile = ({
       {/* Also plays the sound, so it stays mounted when the camera is off. */}
       <video ref={ref} autoPlay playsInline muted={self} data-mirror={mirror} hidden={!showVideo} />
       {!showVideo && <Avatar name={name} id={id} />}
-      <span className="tag">
-        {muted && <Icon name="micOff" />}
-        {name}
-        {screen && ' · screen'}
-        {!self && !stream && ' · connecting'}
-      </span>
+      {/* Your own tile has no name, only the sign that you are muted. */}
+      {(!self || muted) && (
+        <span className="tag">
+          {muted && <Icon name="micOff" />}
+          {!self && name}
+          {screen && ' · screen'}
+          {!self && !stream && ' · connecting'}
+        </span>
+      )}
     </div>
   )
 }
@@ -91,7 +94,7 @@ export const CallView = () => {
     <Tile
       key="me"
       id="me"
-      name={`${state.name} (you)`}
+      name={state.name}
       stream={active.stream}
       showVideo={active.videoOn}
       muted={!active.audioOn}

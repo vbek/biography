@@ -8,6 +8,7 @@ import {
   loadUrl,
   markRead,
   memberName,
+  personName,
   onlineUsers,
   saveFile,
   sendFiles,
@@ -44,7 +45,7 @@ const FileCard = ({msg, onView}: {msg: Message; onView: () => void}) => {
     transfer?.status === 'active'
       ? `${Math.round(transfer.progress * 100)}% of ${formatSize(file.size)}`
       : transfer?.status === 'waiting'
-        ? `Continues when ${memberName(msg.convId, msg.from)} is back`
+        ? `Continues when ${personName(msg.convId, msg.from)} is back`
         : transfer?.status === 'failed'
           ? 'Could not download. Tap to try again'
           : formatSize(file.size)
@@ -237,7 +238,7 @@ export const Chat = ({
 
       {!callState.active && inCall.length > 0 && callState.ringing?.convId !== conv.id && (
         <div className="banner call-banner">
-          <span>{inCall.map(([id]) => memberName(conv.id, id)).join(', ')} on a call</span>
+          <span>{inCall.map(([id]) => personName(conv.id, id)).join(', ')} on a call</span>
           <button className="small" onClick={() => void joinCall(conv.id, false)}>Join with voice</button>
           <button className="small" onClick={() => void joinCall(conv.id, true)}>Join with video</button>
         </div>

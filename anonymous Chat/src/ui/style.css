@@ -154,10 +154,10 @@ dialog input { min-height: 44px; min-width: 0; width: 100%; padding: 0 12px; bor
 .call .icon-btn:not(:disabled):hover { background: #2c3946; }
 .tiles { flex: 1; min-height: 0; display: grid; gap: 8px; padding: 0 8px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); grid-auto-rows: minmax(0, 1fr); }
 .tile { position: relative; min-height: 0; border-radius: 14px; overflow: hidden; background: #1c2630; display: grid; place-items: center; }
-.tile video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+/* contain: a wide camera on a tall phone shows the whole picture, not a zoomed-in middle. */
+.tile video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .tile video[data-mirror='true'] { transform: scaleX(-1); }
 .tile[data-screen='true'] { grid-column: 1 / -1; }
-.tile[data-screen='true'] video { object-fit: contain; }
 .tile .avatar { width: 84px; height: 84px; font-size: 1.7rem; }
 .tag { position: absolute; left: 8px; bottom: 8px; display: flex; gap: 6px; align-items: center; padding: 3px 10px; border-radius: 8px; background: #000a; font-size: 0.85rem; }
 .tag .icon { width: 16px; height: 16px; }
@@ -170,6 +170,9 @@ dialog input { min-height: 44px; min-width: 0; width: 100%; padding: 0 12px; bor
 /* One-to-one: the other person fills the stage and you sit in the corner. */
 .tiles[data-count='2'] { position: relative; grid-template-columns: 1fr; }
 .tiles[data-count='2'] .tile[data-self='true'] { position: absolute; right: 18px; bottom: 10px; width: clamp(96px, 22%, 220px); aspect-ratio: 3 / 4; z-index: 1; border: 2px solid #0c1116; }
+/* Your own window takes the shape of your camera. */
+.call[data-small='false'] .tiles[data-count='2'] .tile[data-self='true']:has(video:not([hidden])) { aspect-ratio: auto; }
+.call[data-small='false'] .tiles[data-count='2'] .tile[data-self='true'] video { position: static; height: auto; }
 .tiles[data-count='2'] .tile[data-self='true'] .avatar { width: 48px; height: 48px; font-size: 1rem; }
 @media (max-width: 759px) {
   .tiles:not([data-count='1'], [data-count='2'], [data-count='3']) { grid-template-columns: 1fr 1fr; }

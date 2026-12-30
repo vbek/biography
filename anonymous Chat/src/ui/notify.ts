@@ -1,5 +1,5 @@
 import {APP_NAME} from '../config'
-import {memberName} from '../net'
+import {personName} from '../net'
 import type {Conversation, Message} from '../types'
 
 export const canNotify = () => 'Notification' in window
@@ -8,7 +8,7 @@ export const canNotify = () => 'Notification' in window
 export const notify = (conv: Conversation, msg: Message) => {
   if (!canNotify() || !document.hidden || Notification.permission !== 'granted') return
   try {
-    const note = new Notification(memberName(conv.id, msg.from) || APP_NAME, {
+    const note = new Notification(personName(conv.id, msg.from) || APP_NAME, {
       body: msg.text ?? `Sent ${msg.file?.name}`,
       tag: conv.id
     })

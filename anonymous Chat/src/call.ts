@@ -2,7 +2,7 @@ import {RING_MS} from './config'
 import {
   addEvent,
   emit,
-  memberName,
+  personName,
   onlineUsers,
   state,
   type Session
@@ -93,7 +93,7 @@ const stopRinging = () => {
 const missed = (ringing: Ringing) =>
   void addEvent(
     ringing.convId,
-    `Missed ${ringing.video ? 'video' : 'voice'} call from ${memberName(ringing.convId, ringing.userId)}`
+    `Missed ${ringing.video ? 'video' : 'voice'} call from ${personName(ringing.convId, ringing.userId)}`
   )
 
 const maybeRing = (convId: string, userId: string, call: CallPresence) => {

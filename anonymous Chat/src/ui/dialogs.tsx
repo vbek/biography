@@ -19,8 +19,8 @@ import {canNotify} from './notify'
 
 type Close = {onClose: () => void}
 
-/** Asked once, so that others see a real name in chats and calls. */
-export const AskName = ({onClose, onDone}: Close & {onDone: () => void}) => (
+/** Lets others see a real name in chats and calls. Blank keeps the made-up one. */
+const AskName = ({onClose, onDone}: Close & {onDone: () => void}) => (
   <Dialog title="What is your name?" onClose={onClose}>
     <form
       onSubmit={async event => {
@@ -31,9 +31,9 @@ export const AskName = ({onClose, onDone}: Close & {onDone: () => void}) => (
     >
       <label className="field">
         Your name in this app
-        <input name="name" autoFocus required pattern=".*\S.*" maxLength={40} autoComplete="nickname" />
+        <input name="name" autoFocus placeholder={state.name} maxLength={40} autoComplete="nickname" />
       </label>
-      <p className="note">Shown to the people you chat and call with. Any name works.</p>
+      <p className="note">Shown to the people you chat and call with. Leave it empty to be {state.name}.</p>
       <button className="primary">Continue</button>
     </form>
   </Dialog>
@@ -232,7 +232,7 @@ export const Join = ({
       >
         <label className="field">
           Your name in this app
-          <input value={name} required pattern=".*\S.*" maxLength={40} onChange={event => setLocal(event.target.value)} />
+          <input value={name} placeholder={state.name} maxLength={40} onChange={event => setLocal(event.target.value)} />
         </label>
         <p className="note">
           Any name works. You connect directly to the other people, so their device can see

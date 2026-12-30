@@ -111,7 +111,8 @@ export const start = async () => {
 }
 
 export const setName = async (name: string) => {
-  state.name = cleanName(name)
+  // Left blank: keep the current name, which may be the made-up one.
+  if (name.trim()) state.name = cleanName(name)
   await db.set('name', state.name)
   for (const {profile} of state.sessions.values()) {
     void profile.set({name: state.name})
@@ -186,7 +187,7 @@ export const convTitle = (conv: Conversation): string => {
 export const memberName = (convId: string, userId: string) =>
   state.convs.get(convId)?.members[userId]?.name ?? 'Anonymous'
 
-/** In a one-to-one chat, a name you gave the chat is your name for that person. */
+/** In a one-to-one chat, the name you gave the chat is your name for that person. */
 export const personName = (convId: string, userId: string) => {
   const conv = state.convs.get(convId)
   return (conv?.kind === 'direct' && conv.title) || memberName(convId, userId)
