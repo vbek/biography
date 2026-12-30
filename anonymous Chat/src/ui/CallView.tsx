@@ -11,7 +11,7 @@ import {
   toggleScreen,
   toggleVideo
 } from '../call'
-import {convTitle, memberName, state} from '../net'
+import {convTitle, personName, state} from '../net'
 import {Avatar, Icon, IconButton} from './bits'
 
 const Tile = ({
@@ -73,7 +73,7 @@ export const CallView = () => {
   const tiles = [
     ...members.flatMap(([id, presence]) => {
       const remote = remotes?.get(id)
-      const name = memberName(active.convId, id)
+      const name = personName(active.convId, id)
       return [
         ...(presence.screen && remote?.screen
           ? [<Tile key={`${id}-screen`} id={id} name={name} stream={remote.screen} showVideo screen />]
@@ -91,7 +91,7 @@ export const CallView = () => {
     <Tile
       key="me"
       id="me"
-      name="You"
+      name={`${state.name} (you)`}
       stream={active.stream}
       showVideo={active.videoOn}
       muted={!active.audioOn}
@@ -134,7 +134,7 @@ export const CallView = () => {
 export const Ringing = ({onAnswer}: {onAnswer: (convId: string) => void}) => {
   const ringing = callState.ringing!
   const conv = state.convs.get(ringing.convId)
-  const name = memberName(ringing.convId, ringing.userId)
+  const name = personName(ringing.convId, ringing.userId)
   const ref = useRef<HTMLDialogElement>(null)
   // Modal, so it can be answered even when another dialog is open.
   useEffect(() => ref.current!.showModal(), [])

@@ -88,10 +88,16 @@ const say = async (page, text) => {
   await page.getByRole('textbox', {name: 'Message'}).fill(text)
   await button(page, 'Send').click()
 }
+const introduce = async (page, name) => {
+  await page.getByLabel('Your name in this app').fill(name)
+  await button(page, 'Continue').click()
+}
 const join = async (page, name) => {
   await page.getByLabel('Your name in this app').fill(name)
   await button(page, 'Join').click()
 }
+const tags = async page =>
+  (await page.locator('.tile .tag').allInnerTexts()).map(text => text.trim())
 /** Videos on the page that are really showing moving frames. */
 const playing = (page, count) =>
   page.waitForFunction(
@@ -110,6 +116,7 @@ try {
   if (suite !== 'group') {
     await step('A creates a chat and gets a QR code', async () => {
       await a.getByRole('button', {name: 'New chat'}).last().click()
+      await introduce(a, 'Asha')
       await a.getByRole('button', {name: /Chat with one person/}).click()
       await button(a, 'Copy link').click()
       await a.getByText('Link copied').waitFor()
@@ -187,6 +194,7 @@ try {
     await step('waiting messages and files reach someone who returns on a new device', async () => {
       const old = await open('Old', {}, base)
       await old.getByRole('button', {name: 'New chat'}).last().click()
+      await introduce(old, 'Old')
       await old.getByRole('button', {name: /Chat with one person/}).click()
       await button(old, 'Copy link').click()
       await old.getByText('Link copied').waitFor()
@@ -228,6 +236,8 @@ try {
       await button(a, 'Video call').click()
       await button(b, 'Answer with video').click(slow)
       await Promise.all([playing(a, 2), playing(b, 2)])
+      assert.deepEqual(await tags(a), ['Bina', 'Asha (you)'])
+      assert.deepEqual(await tags(b), ['Asha', 'Bina (you)'])
       await a.screenshot({path: `${shots}/call-desktop.png`})
       await b.screenshot({path: `${shots}/call-phone.png`})
     })
@@ -280,6 +290,7 @@ try {
     b = await open('B', phone)
     await step('group of three: messages and video conference', async () => {
       await button(a, 'New chat').first().click()
+      await introduce(a, 'Asha')
       await a.getByRole('button', {name: /Start a group/}).click()
       await a.getByLabel('Group name').fill('Family & friends')
       await button(a, 'Create group').click()
@@ -302,6 +313,7 @@ try {
       await button(b, 'Answer with video').click(slow)
       await button(c, 'Answer with video').click(slow)
       await Promise.all([a, b, c].map(p => playing(p, 3)))
+      assert.deepEqual((await tags(a)).sort(), ['Asha (you)', 'Bina', 'Chandra'])
       await a.screenshot({path: `${shots}/conference-desktop.png`})
       await b.screenshot({path: `${shots}/conference-phone.png`})
     })

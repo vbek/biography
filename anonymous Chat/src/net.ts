@@ -72,12 +72,19 @@ const partial = new Map<string, (Blob | undefined)[]>()
 const cleanName = (name: unknown) =>
   (typeof name === 'string' ? name.trim().slice(0, 40) : '') || 'Anonymous'
 
+const FIRST = 'Quiet Amber Swift Misty Lucky Gentle Brave Silver Sunny Hidden Calm Bright'.split(' ')
+const SECOND = 'Falcon Otter Panda Yak Danphe Tiger Heron Lynx Rhino Sparrow Dolphin Fox'.split(' ')
+
 const randomName = () => {
-  const pick = (words: string) => {
-    const list = words.split(' ')
-    return list[crypto.getRandomValues(new Uint32Array(1))[0] % list.length]
-  }
-  return `${pick('Quiet Amber Swift Misty Lucky Gentle Brave Silver Sunny Hidden Calm Bright')} ${pick('Falcon Otter Panda Yak Danphe Tiger Heron Lynx Rhino Sparrow Dolphin Fox')}`
+  const pick = (list: string[]) =>
+    list[crypto.getRandomValues(new Uint32Array(1))[0] % list.length]
+  return `${pick(FIRST)} ${pick(SECOND)}`
+}
+
+/** The name this person typed, or '' while they still have a made-up one. */
+export const chosenName = () => {
+  const [first, second, ...rest] = state.name.split(' ')
+  return !rest.length && FIRST.includes(first) && SECOND.includes(second) ? '' : state.name
 }
 
 // ---------------------------------------------------------------- start
@@ -178,6 +185,12 @@ export const convTitle = (conv: Conversation): string => {
 
 export const memberName = (convId: string, userId: string) =>
   state.convs.get(convId)?.members[userId]?.name ?? 'Anonymous'
+
+/** In a one-to-one chat, a name you gave the chat is your name for that person. */
+export const personName = (convId: string, userId: string) => {
+  const conv = state.convs.get(convId)
+  return (conv?.kind === 'direct' && conv.title) || memberName(convId, userId)
+}
 
 // ---------------------------------------------------------------- connection
 

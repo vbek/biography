@@ -1,12 +1,12 @@
 import {useEffect, useState} from 'react'
 import {callState} from '../call'
 import {parseInvite, type Invite} from '../invite'
-import {convTitle, onlineUsers, state, unreadCount} from '../net'
+import {chosenName, convTitle, onlineUsers, state, unreadCount} from '../net'
 import type {Conversation} from '../types'
 import {Avatar, formatDay, formatTime, IconButton, Toast, useStore} from './bits'
 import {CallView, Ringing} from './CallView'
 import {Chat} from './Chat'
-import {Details, Join, NewChat, Scan, Settings, ShowInvite} from './dialogs'
+import {AskName, Details, Join, NewChat, Scan, Settings, ShowInvite} from './dialogs'
 
 type Open = 'new' | 'scan' | 'settings' | 'invite' | 'details' | null
 
@@ -22,6 +22,7 @@ export const App = () => {
   const [openId, setOpenId] = useState<string>()
   const [dialog, setDialog] = useState<Open>(null)
   const [invite, setInvite] = useState<Invite>()
+  const [skipName, setSkipName] = useState(false)
   const conv = openId ? state.convs.get(openId) : undefined
 
   // An open chat is a history entry, so the phone's back button closes it.
@@ -148,6 +149,10 @@ export const App = () => {
             leave()
           }}
         />
+      )}
+      {/* Chats made before the app asked for a name. */}
+      {!skipName && !dialog && !invite && !callState.ringing && !callState.active && convs.length > 0 && !chosenName() && (
+        <AskName onClose={() => setSkipName(true)} onDone={() => setSkipName(true)} />
       )}
       {invite && <Join invite={invite} onClose={() => setInvite(undefined)} onJoined={next => go(next)} />}
       <Toast />

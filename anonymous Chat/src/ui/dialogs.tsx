@@ -3,6 +3,7 @@ import QRCode from 'qrcode'
 import {useEffect, useRef, useState, type FormEvent} from 'react'
 import {createInvite, inviteUrl, parseInvite, type Invite} from '../invite'
 import {
+  chosenName,
   convTitle,
   deleteConv,
   onlineUsers,
@@ -18,6 +19,26 @@ import {canNotify} from './notify'
 
 type Close = {onClose: () => void}
 
+/** Asked once, so that others see a real name in chats and calls. */
+export const AskName = ({onClose, onDone}: Close & {onDone: () => void}) => (
+  <Dialog title="What is your name?" onClose={onClose}>
+    <form
+      onSubmit={async event => {
+        event.preventDefault()
+        await setName(String(new FormData(event.currentTarget).get('name')))
+        onDone()
+      }}
+    >
+      <label className="field">
+        Your name in this app
+        <input name="name" autoFocus required pattern=".*\S.*" maxLength={40} autoComplete="nickname" />
+      </label>
+      <p className="note">Shown to the people you chat and call with. Any name works.</p>
+      <button className="primary">Continue</button>
+    </form>
+  </Dialog>
+)
+
 export const NewChat = ({
   onClose,
   onCreated,
@@ -25,8 +46,10 @@ export const NewChat = ({
 }: Close & {onCreated: (conv: Conversation) => void; onScan: () => void}) => {
   const [title, setTitle] = useState('')
   const [grouping, setGrouping] = useState(false)
+  const [named, setNamed] = useState(!!chosenName())
   const create = async (kind: Conversation['kind']) =>
     onCreated(await openInvite(createInvite(kind, title.trim())))
+  if (!named) return <AskName onClose={onClose} onDone={() => setNamed(true)} />
   return (
     <Dialog title={grouping ? 'New group' : 'New chat'} onClose={onClose}>
       {grouping ? (
@@ -197,7 +220,7 @@ export const Join = ({
   onClose,
   onJoined
 }: Close & {invite: Invite; onJoined: (conv: Conversation) => void}) => {
-  const [name, setLocal] = useState(state.name)
+  const [name, setLocal] = useState(chosenName)
   return (
     <Dialog title={invite.title ? `Join ${invite.title}` : 'Join chat'} onClose={onClose}>
       <form
@@ -209,7 +232,7 @@ export const Join = ({
       >
         <label className="field">
           Your name in this app
-          <input value={name} maxLength={40} onChange={event => setLocal(event.target.value)} />
+          <input value={name} required pattern=".*\S.*" maxLength={40} onChange={event => setLocal(event.target.value)} />
         </label>
         <p className="note">
           Any name works. You connect directly to the other people, so their device can see
