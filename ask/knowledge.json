@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generated": "2026-11-09T22:44:28.881Z",
+ "generated": "2026-12-30T23:20:27.559Z",
  "owner": {
   "name": "Bibek Koirala",
   "email": "bibekkoirala2009@gmail.com",
@@ -18,7 +18,7 @@
    "section": "about",
    "title": "About me",
    "url": "#biography",
-   "text": "Hi, I'm Bibek Koirala. Computer vision and machine learning engineer completing an M.S. in Computer Science at Southern Illinois University Carbondale, with my thesis defended in September 2026. I build detection and segmentation systems for real-world images, which now spot E. coli and Salmonella after just 2 hours of incubation, and I've published at IEEE ICMLA, EMNLP and the Journal of Food Protection. I also build free AI tools and games that run entirely on your own device."
+   "text": "Hi, I'm Bibek Koirala. Computer vision and machine learning engineer with an M.S. in Computer Science from Southern Illinois University Carbondale, graduated December 2026. I build detection and segmentation systems for real-world images, which now spot E. coli and Salmonella after just 2 hours of incubation, and I've published at IEEE ICMLA, EMNLP and the Journal of Food Protection. I also build free AI tools and games that run entirely on your own device."
   },
   {
    "id": "availability",
@@ -26,7 +26,7 @@
    "title": "Availability",
    "url": "#biography",
    "weight": 0.6,
-   "text": "Open to research collaboration."
+   "text": "M.S. CS Graduate · Dec 2026."
   },
   {
    "id": "stats",
@@ -48,7 +48,7 @@
    "title": "M.S. in Computer Science",
    "date": "Aug 2024 — Dec 2026",
    "url": "#professional-path",
-   "text": "M.S. in Computer Science, Southern Illinois University Carbondale · GPA 4.0/4.0, Aug 2024 — Dec 2026. Thesis defended on September 30, 2026: Deep Learning Approaches for Early Detection and Identification of Escherichia coli and Salmonella Typhimurium in Time-Stamped Microscopy Images. Degree expected December 2026. Focus: Deep Learning, Machine Learning, Natural Language Processing, Parallel & Distributed Computing.",
+   "text": "M.S. in Computer Science, Southern Illinois University Carbondale · GPA 4.0/4.0, Aug 2024 — Dec 2026. Thesis defended on September 30, 2026: Deep Learning Approaches for Early Detection and Identification of Escherichia coli and Salmonella Typhimurium in Time-Stamped Microscopy Images. Graduated December 12, 2026. Focus: Deep Learning, Machine Learning, Natural Language Processing, Parallel & Distributed Computing.",
    "tags": [
     "Deep Learning",
     "Machine Learning",
@@ -195,7 +195,7 @@
    "section": "projects",
    "title": "On-Device AI Tools",
    "url": "#research",
-   "text": "A free suite of tools with no accounts and no uploads, because the work happens on your own device. LocalLabel annotates images and video for machine learning, with AI pre-labeling from any ONNX model. Document Reader reads files aloud offline in up to 31 languages. Media Studio edits images and video and makes Whisper subtitles. There is also a PDF Editor, a receipt-scanning Financial Planner and Vitrine, digital signage for your own PC. Built with ONNX Runtime Web, WebGPU, WebAssembly and Transformers.js.",
+   "text": "A free suite of tools with no accounts and no uploads, because the work happens on your own device. LocalLabel annotates images and video for machine learning, with AI pre-labeling from any ONNX model. Document Reader reads files aloud offline in up to 31 languages. Media Studio edits images and video and makes Whisper subtitles. There is also a PDF Editor, a receipt-scanning Financial Planner, Vitrine, digital signage for your own PC, and Sidescreen, which turns a tablet or phone into a screen for a Windows PC or Mac, Beam, which sends files between your devices over your own Wi-Fi, Confab, for chat, voice calls and video conferences sent directly between devices, and a Guitar Tuner that listens through the microphone. Built with ONNX Runtime Web, WebGPU, WebAssembly and Transformers.js.",
    "links": [
     {
      "href": "tools/index.html",
@@ -313,6 +313,15 @@
      "label": "View on GitHub"
     }
    ]
+  },
+  {
+   "id": "news-graduated-m-s-in-computer-science-siuc",
+   "section": "news",
+   "title": "Graduated: M.S. in Computer Science, SIUC",
+   "kind": "Milestone",
+   "date": "Dec 2026",
+   "url": "#news",
+   "text": "Walked the stage at Southern Illinois University Carbondale on December 12, 2026, completing my Master's with a 4.0 GPA and a thesis on deep learning for early bacteria detection."
   },
   {
    "id": "news-carp-forum-rapid-bacteria-detection-for-food-saf",
@@ -435,7 +444,7 @@
    "section": "tools",
    "title": "Free tools",
    "url": "tools/index.html",
-   "text": "Everything runs in your browser — your files never leave your device. 100% free, No account needed, Private — no uploads, Instant, No watermarks. Tools: PDF Editor, LocalLabel, Media Studio, Financial Planner, Vitrine, Document Reader, Texlume."
+   "text": "Everything runs in your browser — your files never leave your device. 100% free, No account needed, Private — no uploads, Instant, No watermarks. Tools: PDF Editor, Document Reader, Texlume, Media Studio, LocalLabel, Beam, Confab, Sidescreen, Vitrine, Financial Planner, Guitar Tuner."
   },
   {
    "id": "tools-pdf-editor",
@@ -447,58 +456,6 @@
     {
      "href": "tools/pdf-editor/index.html",
      "label": "Open PDF Editor"
-    }
-   ]
-  },
-  {
-   "id": "tools-locallabel",
-   "section": "tools",
-   "title": "LocalLabel",
-   "url": "tools/locallabel/index.html",
-   "text": "LocalLabel: Annotate images and videos for ML — boxes, polygons, masks, keypoints, tracks and ONNX-powered AI assist. Export COCO, YOLO, CVAT or Pascal VOC.",
-   "links": [
-    {
-     "href": "tools/locallabel/index.html",
-     "label": "Open LocalLabel"
-    }
-   ]
-  },
-  {
-   "id": "tools-media-studio",
-   "section": "tools",
-   "title": "Media Studio",
-   "url": "tools/media-studio/index.html",
-   "text": "Media Studio: Images: resize, crop, convert to JPEG/PNG/WebP, compress, retouch, watermark — in batches. Video: compress to a target size, resize, convert MP4/WebM/MOV, trim, extract audio and make subtitles with on-device Whisper.",
-   "links": [
-    {
-     "href": "tools/media-studio/index.html",
-     "label": "Open Media Studio"
-    }
-   ]
-  },
-  {
-   "id": "tools-financial-planner",
-   "section": "tools",
-   "title": "Financial Planner",
-   "url": "tools/financial-planner/index.html",
-   "text": "Financial Planner: Track money, budgets and savings goals, scan receipts on your device, plan groceries from what you usually buy, and keep a calendar, to-do list and loan records. Your data stays in your browser.",
-   "links": [
-    {
-     "href": "tools/financial-planner/index.html",
-     "label": "Open Financial Planner"
-    }
-   ]
-  },
-  {
-   "id": "tools-vitrine",
-   "section": "tools",
-   "title": "Vitrine",
-   "url": "tools/vitrine/index.html",
-   "text": "Vitrine: Digital signage that runs on your own PC. Build playlists, schedule them, and show them on any screen with a browser. Windows download; your data stays on your PC.",
-   "links": [
-    {
-     "href": "tools/vitrine/index.html",
-     "label": "Open Vitrine"
     }
    ]
   },
@@ -529,11 +486,128 @@
    ]
   },
   {
+   "id": "tools-media-studio",
+   "section": "tools",
+   "title": "Media Studio",
+   "url": "tools/media-studio/index.html",
+   "text": "Media Studio: Images: resize, crop, convert to JPEG/PNG/WebP, compress, retouch, watermark — in batches. Video: compress to a target size, resize, convert MP4/WebM/MOV, trim, extract audio and make subtitles with on-device Whisper.",
+   "links": [
+    {
+     "href": "tools/media-studio/index.html",
+     "label": "Open Media Studio"
+    }
+   ]
+  },
+  {
+   "id": "tools-locallabel",
+   "section": "tools",
+   "title": "LocalLabel",
+   "url": "tools/locallabel/index.html",
+   "text": "LocalLabel: Annotate images and videos for ML — boxes, polygons, masks, keypoints, tracks and ONNX-powered AI assist. Export COCO, YOLO, CVAT or Pascal VOC.",
+   "links": [
+    {
+     "href": "tools/locallabel/index.html",
+     "label": "Open LocalLabel"
+    }
+   ]
+  },
+  {
+   "id": "tools-beam",
+   "section": "tools",
+   "title": "Beam",
+   "url": "tools/beam/index.html",
+   "text": "Beam: Send files, folders, text and links between your phone, tablet and computers on the same Wi-Fi. Pair with a QR code, then drop files. No app, no account and no size limit; files go straight between your devices with live speed and progress.",
+   "links": [
+    {
+     "href": "tools/beam/index.html",
+     "label": "Open Beam"
+    }
+   ]
+  },
+  {
+   "id": "tools-confab",
+   "section": "tools",
+   "title": "Confab",
+   "url": "tools/../chat/",
+   "text": "Confab: Chat, voice calls and video conferencing with screen and file sharing, one to one or in a group. Invite people with a QR code or link; no account or phone number. Messages go straight between devices, so both people need the app open.",
+   "links": [
+    {
+     "href": "tools/../chat/",
+     "label": "Open Confab"
+    }
+   ]
+  },
+  {
+   "id": "tools-sidescreen",
+   "section": "tools",
+   "title": "Sidescreen",
+   "url": "tools/sidescreen/index.html",
+   "text": "Sidescreen: Use an iPad, Android tablet, phone or spare laptop as a screen for your Windows PC or Mac. Pair with a QR code and share a whole screen or one window. Nothing to install; the picture goes straight between your devices.",
+   "links": [
+    {
+     "href": "tools/sidescreen/index.html",
+     "label": "Open Sidescreen"
+    }
+   ]
+  },
+  {
+   "id": "tools-vitrine",
+   "section": "tools",
+   "title": "Vitrine",
+   "url": "tools/vitrine/index.html",
+   "text": "Vitrine: Digital signage that runs on your own PC. Build playlists, schedule them, and show them on any screen with a browser. Windows download; your data stays on your PC.",
+   "links": [
+    {
+     "href": "tools/vitrine/index.html",
+     "label": "Open Vitrine"
+    }
+   ]
+  },
+  {
+   "id": "tools-financial-planner",
+   "section": "tools",
+   "title": "Financial Planner",
+   "url": "tools/financial-planner/index.html",
+   "text": "Financial Planner: Track money, budgets and savings goals, scan receipts on your device, plan groceries from what you usually buy, and keep a calendar, to-do list and loan records. Your data stays in your browser.",
+   "links": [
+    {
+     "href": "tools/financial-planner/index.html",
+     "label": "Open Financial Planner"
+    }
+   ]
+  },
+  {
+   "id": "tools-guitar-tuner",
+   "section": "tools",
+   "title": "Guitar Tuner",
+   "url": "tools/guitar-tuner/index.html",
+   "text": "Guitar Tuner: Pluck a string and the tuner listens through your mic, shows the note, how many cents sharp or flat it is and which way to turn. Live meter, strobe and pitch graph, drop and open tunings, bass and ukulele. Nothing is recorded.",
+   "links": [
+    {
+     "href": "tools/guitar-tuner/index.html",
+     "label": "Open Guitar Tuner"
+    }
+   ]
+  },
+  {
    "id": "games-overview",
    "section": "games",
    "title": "Free games",
    "url": "games/index.html",
-   "text": "Quick, lightweight games that run right in your browser. 100% free, No sign-up, Phone & desktop, Scores saved on your device. Games: Stack Tower, AR Survival, Ludo, Snakes & Ladders, Grave Mistake."
+   "text": "Quick, lightweight games that run right in your browser. 100% free, No sign-up, Phone & desktop, Scores saved on your device. Games: ChessSight, Stack Tower, AR Survival, Ludo, Snakes & Ladders, Grave Mistake."
+  },
+  {
+   "id": "games-chesssight",
+   "section": "games",
+   "title": "ChessSight",
+   "url": "games/chesssight/index.html",
+   "text": "ChessSight: An AI chess assistant for Meta AI glasses. It watches a real or on-screen chessboard, follows the game, and speaks the best move in your glasses. No glasses? Use your phone's camera. Android app, free test version.",
+   "links": [
+    {
+     "href": "games/chesssight/index.html",
+     "label": "Open ChessSight"
+    }
+   ]
   },
   {
    "id": "games-stack-tower",

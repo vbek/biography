@@ -183,13 +183,15 @@ for (const [file, section, base] of [['tools/index.html', 'tools', 'tools/'], ['
     const intro = text(firstTag(first(page, 'tools-head'), 'p'));
     const perks = elements(page, 'tools-perks')[0];
     const cards = elements(page, 'tool-card').filter((c) => !c.classes.split(/\s+/).includes('soon'));
-    const names = cards.map((c) => text(firstTag(c.inner, 'h2')));
+    // Tool cards sit under category headings, so their titles are h3; game titles are h2.
+    const cardTitle = (c) => text(firstTag(c.inner, 'h3') || firstTag(c.inner, 'h2'));
+    const names = cards.map(cardTitle);
     add({
         id: `${section}-overview`, section, title: section === 'tools' ? 'Free tools' : 'Free games', url: `${base}index.html`,
         text: `${intro} ${perks ? `${text(perks.inner.replace(/<\/span>/g, ', </span>')).replace(/,\s*$/, '')}.` : ''} ${section === 'tools' ? 'Tools' : 'Games'}: ${names.join(', ')}.`,
     });
     for (const c of cards) {
-        const title = text(firstTag(c.inner, 'h2'));
+        const title = cardTitle(c);
         add({
             id: `${section}-${slug(title)}`, section, title, url: base + attr(c.open, 'href'),
             text: `${title}: ${text(firstTag(c.inner, 'p'))}`,
