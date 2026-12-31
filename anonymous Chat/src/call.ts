@@ -20,6 +20,8 @@ type ActiveCall = {
   stream: MediaStream
   screen?: MediaStream
   audioOn: boolean
+  /** The device cut the microphone off, e.g. for a phone call. */
+  micBlocked?: boolean
   videoOn: boolean
   facing: 'user' | 'environment'
   notice?: string
@@ -38,6 +40,11 @@ export const callState: {
 
 /** Peers (devices, not users) already sent each of our streams. */
 const sent = new Map<MediaStream, Set<string>>()
+/** Our own user id in each conversation. */
+const selves = new Map<string, string>()
+/** When we began waiting for a peer's media before sending ours. */
+const waitingSince = new Map<string, number>()
+const TURN_MS = 4000
 const dismissed = new Set<string>()
 let ringTimer: ReturnType<typeof setTimeout> | undefined
 let answerTimer: ReturnType<typeof setTimeout> | undefined
@@ -80,7 +87,11 @@ const startTone = () => {
   beep()
   ringLoop = setInterval(beep, 2000)
 }
-const stopTone = () => clearInterval(ringLoop)
+const stopTone = () => {
+  clearInterval(ringLoop)
+  // Left running, it can disturb the sound of the call on phones.
+  void audio?.suspend().catch(() => {})
+}
 
 // ---------------------------------------------------------------- incoming
 
@@ -116,6 +127,24 @@ export const declineCall = () => {
 
 // ---------------------------------------------------------------- sessions
 
+/**
+ * Two devices adding media at the same moment make clashing offers, which Chrome and
+ * Safari cannot settle: the connection drops, again and again. So in each pair one goes
+ * first, and the other sends once that has arrived (or after a while, if it never does).
+ */
+const myTurn = (convId: string, peerId: string, userId: string) => {
+  const self = selves.get(convId)
+  if (self && self < userId) return true
+  if (self && callState.remotes.get(convId)?.get(userId)?.camera) return true
+  const since = waitingSince.get(peerId)
+  if (since === undefined) {
+    waitingSince.set(peerId, Date.now())
+    setTimeout(() => syncMedia(convId), TURN_MS + 50)
+    return false
+  }
+  return Date.now() - since >= TURN_MS
+}
+
 /** Brings our outgoing media in line with who is on the call. Safe to repeat. */
 const syncMedia = (convId: string) => {
   const {active} = callState
@@ -123,6 +152,9 @@ const syncMedia = (convId: string) => {
   if (!session || active?.convId !== convId) return
   const inCall = new Set(callMembers(convId).map(([userId]) => userId))
   const peers = session.room.getPeers()
+  for (const peerId of waitingSince.keys()) {
+    if (!peers[peerId] || !inCall.has(peers[peerId].userId)) waitingSince.delete(peerId)
+  }
 
   for (const [stream, targets] of sent) {
     const kind = stream === active.screen ? 'screen' : 'camera'
@@ -133,6 +165,7 @@ const syncMedia = (convId: string) => {
     }
     for (const [peerId, {userId}] of Object.entries(peers)) {
       if (!inCall.has(userId) || targets.has(peerId)) continue
+      if (kind === 'camera' && !myTurn(convId, peerId, userId)) continue
       targets.add(peerId)
       session.room
         .addStream(stream, {target: peerId, metadata: {kind}})
@@ -158,6 +191,10 @@ const syncMedia = (convId: string) => {
 export const attachCalls = (convId: string, session: Session) => {
   const remotes = new Map<string, Remote>()
   callState.remotes.set(convId, remotes)
+  void session.room.getSelf().then(({userId}) => {
+    selves.set(convId, userId)
+    syncMedia(convId)
+  })
 
   session.call.onChange((presence, {userId, self}) => {
     if (self) return
@@ -180,6 +217,7 @@ export const attachCalls = (convId: string, session: Session) => {
       ...remotes.get(userId),
       [kind === 'screen' ? 'screen' : 'camera']: stream
     })
+    syncMedia(convId)
     emit()
   })
   session.room.onPeerJoin(() => syncMedia(convId))
@@ -208,8 +246,16 @@ const videoSettings = (facing: ActiveCall['facing']): MediaTrackConstraints => (
   facingMode: facing,
   width: {ideal: 1280},
   height: {ideal: 720},
-  frameRate: {ideal: 30, max: 30}
+  frameRate: {ideal: 30, max: 30},
+  // The camera's own picture, never one cropped to the size asked for.
+  ...{resizeMode: {ideal: 'none'}}
 })
+
+const audioSettings: MediaTrackConstraints = {
+  echoCancellation: true,
+  noiseSuppression: true,
+  autoGainControl: true
+}
 
 const describe = (err: unknown, device: string) => {
   const name = (err as Error)?.name
@@ -227,7 +273,7 @@ const announce = () => {
   void state.sessions.get(active.convId)?.call.set({
     id: active.id,
     startedAt: active.startedAt,
-    audio: active.audioOn,
+    audio: active.audioOn && !active.micBlocked,
     video: active.videoOn,
     screen: !!active.screen
   })
@@ -243,10 +289,9 @@ export const joinCall = async (convId: string, video: boolean) => {
   emit()
   let stream: MediaStream | undefined
   try {
-    const audioTrack = {echoCancellation: true, noiseSuppression: true}
     if (!navigator.mediaDevices) throw new Error('needs https')
     stream = await navigator.mediaDevices.getUserMedia({
-      audio: audioTrack,
+      audio: audioSettings,
       video: video && videoSettings('user')
     })
   } catch (err) {
@@ -273,6 +318,7 @@ export const joinCall = async (convId: string, video: boolean) => {
   callState.active = active
   dismissed.add(active.id)
   sent.set(stream, new Set())
+  watchMic(active)
   announce()
   if (!current) {
     startTone()
@@ -309,6 +355,7 @@ export const endCall = async () => {
     stream.getTracks().forEach(track => track.stop())
   }
   sent.clear()
+  waitingSince.clear()
   callState.remotes.get(active.convId)?.clear()
   void addEvent(
     active.convId,
@@ -320,10 +367,66 @@ export const endCall = async () => {
   await session?.call.clear()
 }
 
+const MIC_BLOCKED = 'Your microphone is being used by something else on this device.'
+
+/** Phones take the microphone away for calls, Siri or other apps. */
+const watchMic = (active: ActiveCall) => {
+  const track = active.stream.getAudioTracks()[0]
+  if (!track) return
+  const update = () => {
+    if (callState.active !== active || !active.stream.getTracks().includes(track)) return
+    active.micBlocked = track.muted || track.readyState === 'ended'
+    if (active.micBlocked) active.notice = MIC_BLOCKED
+    else if (active.notice === MIC_BLOCKED) active.notice = undefined
+    announce()
+    emit()
+  }
+  track.onmute = track.onunmute = update
+  track.onended = () => {
+    update()
+    void restartMic()
+  }
+  if (track.muted) update()
+}
+
+let restarting = false
+const restartMic = async () => {
+  const {active} = callState
+  const old = active?.stream.getAudioTracks()[0]
+  if (!active || restarting || old?.readyState !== 'ended') return
+  restarting = true
+  try {
+    const [next] = (
+      await navigator.mediaDevices.getUserMedia({audio: audioSettings})
+    ).getAudioTracks()
+    if (callState.active !== active) return next.stop()
+    next.enabled = active.audioOn
+    active.stream.removeTrack(old)
+    active.stream.addTrack(next)
+    active.micBlocked = false
+    if (active.notice === MIC_BLOCKED) active.notice = undefined
+    watchMic(active)
+    announce()
+    emit()
+    const targets = [...(sent.get(active.stream) ?? [])]
+    if (targets.length) {
+      await state.sessions.get(active.convId)?.room.replaceTrack(old, next, {target: targets})
+    }
+  } catch {
+    // Still taken: tried again when the app is reopened or the button is tapped.
+  } finally {
+    restarting = false
+  }
+}
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) void restartMic()
+})
+
 export const toggleAudio = () => {
   const {active} = callState
   if (!active) return
   active.audioOn = !active.audioOn
+  if (active.audioOn) void restartMic()
   active.stream.getAudioTracks().forEach(track => (track.enabled = active.audioOn))
   announce()
   emit()

@@ -1,4 +1,4 @@
-import {useEffect, useRef, useState} from 'react'
+import {useEffect, useRef, useState, type CSSProperties} from 'react'
 import {
   callMembers,
   callState,
@@ -34,16 +34,68 @@ const Tile = ({
   screen?: boolean
 }) => {
   const ref = useRef<HTMLVideoElement>(null)
+  const sound = useRef<HTMLAudioElement>(null)
+  const [blocked, setBlocked] = useState(false)
+  const [ratio, setRatio] = useState(0)
   const track = stream?.getVideoTracks()[0]
+  const audioTrack = stream?.getAudioTracks()[0]
   useEffect(() => {
     const el = ref.current!
+    el.muted = true // the sound has its own player, so the picture always starts
     el.srcObject = stream ?? null
     if (stream) void el.play().catch(() => {})
   }, [stream, track])
+  useEffect(() => {
+    const el = sound.current
+    if (!el) return
+    el.srcObject = stream ?? null
+    if (!stream || !audioTrack) return
+    const play = () =>
+      el.play().then(
+        () => setBlocked(false),
+        err => setBlocked((err as Error).name === 'NotAllowedError')
+      )
+    const resume = () => {
+      if (el.paused && !document.hidden) void play()
+    }
+    // In a conference a phone may pause one person's sound when another's starts.
+    let retries = 0
+    let timer: ReturnType<typeof setTimeout>
+    const onPause = () => {
+      if (retries++ < 5) timer = setTimeout(resume, 300)
+    }
+    void play()
+    el.addEventListener('pause', onPause)
+    // Browsers may refuse sound until a tap, and phones pause it for other apps.
+    addEventListener('pointerup', resume)
+    document.addEventListener('visibilitychange', resume)
+    return () => {
+      clearTimeout(timer)
+      el.removeEventListener('pause', onPause)
+      removeEventListener('pointerup', resume)
+      document.removeEventListener('visibilitychange', resume)
+    }
+  }, [stream, audioTrack])
+  // Follows the real picture, which changes shape when a phone is turned.
+  const measure = () => {
+    const {videoWidth, videoHeight} = ref.current!
+    if (videoWidth && videoHeight) setRatio(videoWidth / videoHeight)
+  }
   return (
     <div className="tile" data-screen={screen} data-self={self}>
-      {/* Also plays the sound, so it stays mounted when the camera is off. */}
-      <video ref={ref} autoPlay playsInline muted={self} data-mirror={mirror} hidden={!showVideo} />
+      <video
+        ref={ref}
+        autoPlay
+        playsInline
+        muted
+        data-mirror={mirror}
+        hidden={!showVideo}
+        onLoadedMetadata={measure}
+        onResize={measure}
+        style={ratio ? ({'--ratio': ratio} as CSSProperties) : undefined}
+      />
+      {!self && <audio ref={sound} autoPlay />}
+      {blocked && <button className="hear">Tap to hear {name}</button>}
       {!showVideo && <Avatar name={name} id={id} />}
       {/* Your own tile has no name, only the sign that you are muted. */}
       {(!self || muted) && (
@@ -97,7 +149,7 @@ export const CallView = () => {
       name={state.name}
       stream={active.stream}
       showVideo={active.videoOn}
-      muted={!active.audioOn}
+      muted={!active.audioOn || active.micBlocked}
       mirror={active.facing === 'user'}
       self
     />

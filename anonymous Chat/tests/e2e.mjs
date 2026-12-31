@@ -1,16 +1,17 @@
 // Runs separate browsers against the built app, over the real public relays.
 //   node tests/e2e.mjs            all suites at the same time
-//   node tests/e2e.mjs messages   one suite: messages, calls or group
+//   node tests/e2e.mjs messages   one suite: messages, calls, group or safari
+// The safari suite needs `npx playwright install webkit` once.
 // The microphone is a generated tone (headless Chrome on macOS cannot open even a
 // fake one), so check a real microphone by hand.
 import assert from 'node:assert/strict'
 import {createHash, randomBytes} from 'node:crypto'
 import {spawn} from 'node:child_process'
 import {mkdir, readFile, writeFile} from 'node:fs/promises'
-import {chromium} from 'playwright'
+import {chromium, webkit} from 'playwright'
 import {preview} from 'vite'
 
-const suites = ['messages', 'calls', 'group']
+const suites = ['messages', 'calls', 'group', 'safari']
 const suite = process.argv[2]
 if (!suite) {
   const codes = await Promise.all(
@@ -113,7 +114,7 @@ try {
   const a = await open('A')
   let b
   let link
-  if (suite !== 'group') {
+  if (suite !== 'group' && suite !== 'safari') {
     await step('A creates a chat and gets a QR code', async () => {
       await a.getByRole('button', {name: 'New chat'}).last().click()
       await introduce(a, 'Asha')
@@ -373,6 +374,70 @@ try {
       await button(a, 'Leave call').click()
       await button(c, 'Leave call').click()
     })
+  }
+  if (suite === 'safari') {
+    // Both send media at once, which used to make Chrome and Safari drop each other.
+    const other = await webkit.launch()
+    try {
+      const context = await other.newContext(phone)
+      context.setDefaultTimeout(20_000)
+      // This engine has no fake camera, so draw one.
+      await context.addInitScript(() => {
+        MediaDevices.prototype.getUserMedia = async () => {
+          const canvas = document.createElement('canvas')
+          canvas.width = 720
+          canvas.height = 1280
+          const pen = canvas.getContext('2d')
+          let n = 0
+          setInterval(() => {
+            pen.fillStyle = n++ % 2 ? '#246' : '#247'
+            pen.fillRect(0, 0, 720, 1280)
+          }, 50)
+          const ctx = new AudioContext()
+          const tone = ctx.createOscillator()
+          const out = ctx.createMediaStreamDestination()
+          tone.connect(out)
+          tone.start()
+          return new MediaStream([...canvas.captureStream(20).getTracks(), ...out.stream.getTracks()])
+        }
+      })
+      const s = await context.newPage()
+      await button(a, 'New chat').first().click()
+      await introduce(a, 'Asha')
+      await a.getByRole('button', {name: /Start a group/}).click()
+      await a.getByLabel('Group name').fill('Mixed')
+      await button(a, 'Create group').click()
+      await button(a, 'Copy link').click()
+      await a.getByText('Link copied').waitFor()
+      await s.goto(await a.evaluate(() => navigator.clipboard.readText()))
+      await button(a, 'Close').click()
+      await join(s, 'Sita')
+      await a.getByText('1 online').waitFor(slow)
+      for (const [from, to] of [[a, s], [s, a]]) {
+        await step(`${from === a ? 'Chrome' : 'Safari'} calls, both see and hear`, async () => {
+          await button(from, 'Video call').click()
+          await button(to, 'Answer with video').click(slow)
+          for (const page of [a, s]) {
+            await playing(page, 2)
+            await page.waitForFunction(
+              () => {
+                const el = document.querySelector('.tile audio')
+                return el?.srcObject?.getAudioTracks().length && !el.paused && el.currentTime > 0.3
+              },
+              null,
+              slow
+            )
+          }
+          const shape = await a.locator('.tile:not([data-self]) video').evaluate(v => v.clientWidth / v.clientHeight)
+          assert.ok(Math.abs(shape - 720 / 1280) < 0.02, 'a tall camera is not stretched')
+          await button(a, 'Leave call').click()
+          await button(s, 'Leave call').click()
+          await a.waitForTimeout(500)
+        })
+      }
+    } finally {
+      await other.close()
+    }
   }
   await a.screenshot({path: `${shots}/chat-desktop.png`})
   console.log(errors.length ? `\nPage errors:\n${errors.join('\n')}` : '\nNo page errors')
